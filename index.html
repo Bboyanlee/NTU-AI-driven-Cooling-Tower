@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 冷卻水塔智慧水質管理系統｜節水減藥控制儀表板</title>
+<meta name="description" content="以 AI 驅動之冷卻水塔智慧水質管理與節水減藥控制技術：LSI × ORP 雙軌智慧控制、虛擬感測、效益試算互動儀表板。">
+<style>
+:root{
+  --bg:#060b16; --panel:#0d1628; --panel2:#0a1222; --line:rgba(96,165,250,.16); --line2:rgba(96,165,250,.28);
+  --ink:#e6eef8; --ink2:#9fb1ca; --ink3:#647896;
+  --accent:#38bdf8; --accent2:#22d3ee;
+  --trad:#e76624; --ai:#00a888; --s1:#338ced; --s4:#d28e05;
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d; --info:#7aa7d9;
+  --grid:#1a2840; --axis:#2f4262;
+  --mono:"Cascadia Mono","Consolas","SFMono-Regular",ui-monospace,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI","Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55}
+body{background:
+  radial-gradient(1200px 600px at 75% -10%,rgba(56,189,248,.10),transparent 60%),
+  radial-gradient(900px 500px at -10% 30%,rgba(0,168,136,.07),transparent 60%),
+  linear-gradient(rgba(56,189,248,.035) 1px,transparent 1px) 0 0/32px 32px,
+  linear-gradient(90deg,rgba(56,189,248,.035) 1px,transparent 1px) 0 0/32px 32px,
+  var(--bg);min-height:100vh}
+button{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono)}
+
+/* ===== Header ===== */
+.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;padding:10px 22px;
+  background:linear-gradient(180deg,rgba(6,11,22,.97),rgba(6,11,22,.88));border-bottom:1px solid var(--line2);backdrop-filter:blur(8px)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.brand svg{flex:none}
+.brand .t1{font-weight:700;font-size:17px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .t1 em{font-style:normal;color:var(--accent2)}
+.brand .t2{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctrls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:var(--panel2)}
+.seg button{border:0;background:transparent;color:var(--ink2);padding:6px 12px;cursor:pointer;font-size:13px}
+.seg button.on{background:rgba(56,189,248,.16);color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
+.seg.mode button.on[data-mode=trad]{background:rgba(231,102,36,.16);box-shadow:inset 0 -2px 0 var(--trad)}
+.seg.mode button.on[data-mode=ai]{background:rgba(0,168,136,.18);box-shadow:inset 0 -2px 0 var(--ai)}
+.clock{font-family:var(--mono);font-size:12px;color:var(--ink2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;background:var(--panel2);white-space:nowrap}
+.clock b{color:var(--accent2);font-weight:600}
+.demo{font-size:11px;letter-spacing:1px;color:#0b0b0b;background:var(--warn);border-radius:4px;padding:2px 7px;font-weight:700;white-space:nowrap}
+.iconbtn{border:1px solid var(--line2);background:var(--panel2);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer}
+
+/* ===== Tabs ===== */
+nav.tabs{display:flex;gap:4px;padding:0 22px;border-bottom:1px solid var(--line);background:rgba(8,14,28,.7);overflow-x:auto;position:sticky;top:61px;z-index:40;backdrop-filter:blur(6px)}
+nav.tabs button{border:0;background:none;color:var(--ink2);padding:12px 16px;cursor:pointer;font-size:14px;white-space:nowrap;border-bottom:2px solid transparent;display:flex;gap:8px;align-items:center}
+nav.tabs button .n{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+nav.tabs button:hover{color:var(--ink)}
+nav.tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs button.on .n{color:var(--accent)}
+
+main{padding:18px 22px 40px;max-width:1680px;margin:0 auto}
+section.page{display:none;animation:fade .35s ease}
+section.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ===== Panels ===== */
+.grid{display:grid;gap:14px}
+.panel{position:relative;background:linear-gradient(180deg,rgba(15,27,48,.92),rgba(11,20,37,.92));border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.panel::before,.panel::after{content:"";position:absolute;width:12px;height:12px;border:2px solid var(--accent);opacity:.55;pointer-events:none}
+.panel::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:10px}
+.panel::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:10px}
+.ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.ph h3{margin:0;font-size:15px;font-weight:600;letter-spacing:.3px}
+.ph h3 .tag{font-family:var(--mono);font-size:10.5px;color:var(--accent);border:1px solid var(--line2);border-radius:4px;padding:1px 5px;margin-right:8px;vertical-align:2px}
+.ph .sub{color:var(--ink3);font-size:12px}
+.hint{color:var(--ink3);font-size:12px}
+.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:2px 0 14px;flex-wrap:wrap}
+.pagehead h2{margin:0;font-size:22px;letter-spacing:.5px}
+.pagehead h2 small{display:block;font-size:12px;color:var(--accent);font-family:var(--mono);letter-spacing:2px;font-weight:500;margin-bottom:2px}
+.pagehead p{margin:4px 0 0;color:var(--ink2);max-width:880px}
+
+/* ===== KPI ===== */
+.kpi{padding:12px 14px}
+.kpi .lb{color:var(--ink2);font-size:12.5px;display:flex;justify-content:space-between;gap:6px}
+.kpi .v{font-size:30px;font-weight:700;line-height:1.15;margin:4px 0 2px;letter-spacing:.5px}
+.kpi .v small{font-size:14px;color:var(--ink2);font-weight:500;margin-left:3px}
+.kpi .cmp{font-size:12px;color:var(--ink2)}
+.kpi .cmp .t{color:var(--trad)} .kpi .cmp .a{color:var(--ai)}
+.up{color:#53c556}
+.bar2{height:6px;border-radius:3px;background:#16223a;margin-top:8px;position:relative;overflow:hidden}
+.bar2 i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.st-good{color:var(--good)} .st-warn{color:var(--warn)} .st-serious{color:var(--serious)} .st-crit{color:var(--crit)} .st-info{color:var(--info)}
+
+/* ===== Overview ===== */
+.ov-top{grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr)}
+#tower{width:100%;height:auto;display:block}
+#tower text{font-family:var(--sans)}
+.flow{fill:none;stroke-linecap:round;stroke-dasharray:7 9;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-32}}
+.sig{fill:none;stroke:var(--accent);stroke-width:1.2;stroke-dasharray:3 5;opacity:.55;animation:dash 1.6s linear infinite}
+.fan{transform-box:fill-box;transform-origin:center;animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.drop{animation:drop 1.1s linear infinite}
+@keyframes drop{from{transform:translateY(0);opacity:.9}to{transform:translateY(120px);opacity:0}}
+.plume{animation:plume 3s ease-out infinite;transform-box:fill-box;transform-origin:center bottom}
+@keyframes plume{0%{opacity:0;transform:translateY(8px) scale(.7)}40%{opacity:.5}100%{opacity:0;transform:translateY(-26px) scale(1.4)}}
+.blink{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.hot{cursor:help}
+.hot:hover>*:first-child{stroke:var(--accent2)!important;stroke-width:2}
+.legendrow{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
+.legendrow span{display:inline-flex;align-items:center;gap:6px}
+.legendrow i{display:inline-block;width:16px;height:3px;border-radius:2px}
+.legendrow i.dot{width:9px;height:9px;border-radius:50%}
+
+.stages{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stage{cursor:pointer;transition:border-color .2s,transform .2s}
+.stage:hover{border-color:var(--line2);transform:translateY(-2px)}
+.stage .no{font-family:var(--mono);color:var(--accent);font-size:12px;letter-spacing:2px}
+.stage h4{margin:2px 0 6px;font-size:17px}
+.stage h4 span{font-size:12px;color:var(--ink3);font-weight:500;margin-left:6px;font-family:var(--mono)}
+.stage p{margin:0;color:var(--ink2);font-size:13px}
+.stage .go{margin-top:8px;font-size:12px;color:var(--accent)}
+.stage .arrow{position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:16px;z-index:2}
+
+.vs{grid-template-columns:1fr 1fr}
+.vs ul{margin:6px 0 0;padding-left:0;list-style:none}
+.vs li{padding:7px 0 7px 26px;position:relative;border-bottom:1px dashed var(--line);color:var(--ink2)}
+.vs li:last-child{border-bottom:0}
+.vs li b{color:var(--ink);font-weight:600}
+.vs .bad li::before{content:"✕";position:absolute;left:4px;color:var(--trad);font-weight:700}
+.vs .gd li::before{content:"✓";position:absolute;left:4px;color:var(--ai);font-weight:700}
+.core{border-color:rgba(0,168,136,.45);background:linear-gradient(90deg,rgba(0,168,136,.12),rgba(56,189,248,.06))}
+.core p{margin:0;font-size:15px}
+.core b{color:#5eead4}
+
+/* ===== Monitor ===== */
+.mon{grid-template-columns:minmax(0,1fr) 340px}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer;transition:border-color .15s,background .15s;position:relative}
+.tile:hover{border-color:var(--line2)}
+.tile.on{border-color:var(--accent);background:rgba(56,189,248,.07)}
+.tile .lb{font-size:12px;color:var(--ink2);display:flex;justify-content:space-between}
+.tile .lb .src{font-family:var(--mono);font-size:10px;color:var(--ink3)}
+.tile .v{font-size:21px;font-weight:700;margin-top:2px}
+.tile .v small{font-size:11.5px;color:var(--ink2);font-weight:500;margin-left:3px}
+.tile canvas{width:100%;height:30px;display:block;margin-top:4px}
+.chartbox{position:relative;height:320px}
+.chartbox.sm{height:240px}
+.chartbox.xs{height:200px}
+.chartbox canvas{display:block}
+.tip{position:absolute;pointer-events:none;background:rgba(6,11,22,.96);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:12px;opacity:0;transition:opacity .12s;z-index:5;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.tip .tt-h{color:var(--ink2);font-family:var(--mono);font-size:11px;margin-bottom:4px}
+.tip .tt-r{display:flex;align-items:center;gap:7px;white-space:nowrap;line-height:1.7}
+.tip .tt-r i{width:10px;height:3px;border-radius:2px;flex:none}
+.tip .tt-r b{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}
+.log{height:420px;overflow:auto;font-size:12.5px;padding-right:4px}
+.log div{padding:6px 0 6px 12px;border-bottom:1px dashed var(--line);position:relative;color:var(--ink2)}
+.log div::before{content:"";position:absolute;left:0;top:12px;width:6px;height:6px;border-radius:50%;background:var(--info)}
+.log div.ok::before{background:var(--good)} .log div.warn::before{background:var(--warn)}
+.log div time{font-family:var(--mono);color:var(--ink3);font-size:11px;margin-right:6px}
+.ctlstate{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.ctlstate .c{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.ctlstate .c .lb{font-size:11.5px;color:var(--ink2)}
+.ctlstate .c .v{font-size:16px;font-weight:700}
+.rangebtns{display:flex;gap:6px;align-items:center}
+
+/* ===== Forms / sliders ===== */
+.sl{margin:9px 0}
+.sl .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2);gap:8px}
+.sl .row b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent);height:22px;margin:2px 0 0;cursor:pointer}
+.sl.trad input{accent-color:var(--trad)} .sl.ai input{accent-color:var(--ai)}
+.sl .note{font-size:11px;color:var(--ink3)}
+.btn{border:1px solid var(--line2);background:rgba(56,189,248,.1);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer;font-size:12.5px}
+.btn:hover{background:rgba(56,189,248,.2)}
+.out{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.out .o{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.out .o .lb{font-size:11.5px;color:var(--ink2)}
+.out .o .v{font-size:18px;font-weight:700}
+.out .o .v small{font-size:11px;color:var(--ink2);font-weight:500;margin-left:2px}
+.formula{font-family:var(--mono);font-size:12px;color:var(--ink2);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;line-height:1.8}
+.formula b{color:var(--accent2);font-weight:500}
+
+.pred{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.pred2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.dec{grid-template-columns:340px minmax(0,1fr)}
+.roi{grid-template-columns:360px minmax(0,1fr)}
+
+.gauge text{font-family:var(--sans)}
+.wbar{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.wbar .r{display:grid;grid-template-columns:70px 1fr 90px;gap:8px;align-items:center;font-size:12px;color:var(--ink2)}
+.wbar .r .b{height:12px;background:#16223a;border-radius:3px;position:relative}
+.wbar .r .b i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+
+/* ORP logic */
+.logic{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:stretch;position:relative}
+.lnode{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px;color:var(--ink2);position:relative;transition:all .25s}
+.lnode b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:3px}
+.lnode.act{border-color:var(--ai);box-shadow:0 0 0 1px var(--ai),0 0 22px rgba(0,168,136,.25);color:var(--ink)}
+.lnode.guard{border-style:dashed}
+.lnode.alarm{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
+.lnode:not(:last-child)::after{content:"▶";position:absolute;right:-11px;top:50%;transform:translateY(-50%);color:var(--ink3);font-size:10px}
+
+/* ROI */
+.hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.hero .h{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.hero .h .lb{font-size:12.5px;color:var(--ink2)}
+.hero .h .v{font-size:30px;font-weight:700;letter-spacing:.3px;line-height:1.2}
+.hero .h .v small{font-size:13px;color:var(--ink2);font-weight:500;margin-left:3px}
+.hero .h .s{font-size:12px;color:var(--ink3)}
+.hero .h.main{border-color:rgba(0,168,136,.5);background:linear-gradient(180deg,rgba(0,168,136,.14),var(--panel2))}
+.hbars{display:flex;flex-direction:column;gap:10px}
+.hb .t{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2);margin-bottom:4px}
+.hb .rowb{display:grid;grid-template-columns:44px 1fr 110px;gap:8px;align-items:center;font-size:12px;margin:3px 0}
+.hb .rowb .b{height:16px;background:#16223a;border-radius:3px;position:relative}
+.hb .rowb .b i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;transition:width .4s}
+.hb .rowb .val{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.stack{display:flex;height:22px;border-radius:4px;overflow:hidden;gap:2px;background:var(--panel2)}
+.stack i{display:block;height:100%;transition:width .4s}
+.stackleg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin-top:8px;font-size:12px;color:var(--ink2)}
+.stackleg span{display:flex;align-items:center;gap:6px}
+.stackleg span i{width:10px;height:10px;border-radius:2px;flex:none}
+.stackleg span b{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+.grp{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+.grp h5{margin:4px 0 2px;font-size:12px;color:var(--accent);letter-spacing:1px;font-weight:600}
+.disclaim{font-size:11.5px;color:var(--ink3);border-left:2px solid var(--warn);padding:4px 10px;margin-top:10px}
+
+/* Roadmap */
+.road{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#flow{width:100%;height:auto;display:block}
+#flow .node rect{transition:all .2s}
+#flow .node{cursor:pointer}
+#flow .node.dim{opacity:.22}
+#flow .node.hl rect{stroke:var(--accent2);stroke-width:2}
+#flow text{font-family:var(--sans);pointer-events:none}
+.stagecards{display:flex;flex-direction:column;gap:10px}
+.sc{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;transition:border-color .2s}
+.sc.on{border-color:var(--accent);background:rgba(56,189,248,.06)}
+.sc h4{margin:0;font-size:14.5px;display:flex;gap:8px;align-items:center}
+.sc h4 .no{font-family:var(--mono);font-size:11px;color:var(--accent);border:1px solid var(--line2);border-radius:4px;padding:0 5px}
+.sc ul{margin:6px 0 0;padding-left:18px;color:var(--ink2);font-size:12.5px}
+.sc li{margin:2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span{font-size:11.5px;border:1px solid var(--line2);border-radius:999px;padding:2px 9px;color:var(--ink2);background:var(--panel2)}
+table.cmp{width:100%;border-collapse:collapse;font-size:13px}
+table.cmp th,table.cmp td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.cmp th{color:var(--ink2);font-weight:500;font-size:12px}
+table.cmp td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
+table.cmp td.t{color:#f4a27a} table.cmp td.a{color:#5eead4}
+.survey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.survey .o{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;text-align:center}
+.survey .o .v{font-size:24px;font-weight:700;color:var(--accent2)}
+.survey .o .lb{font-size:12px;color:var(--ink2)}
+
+footer{color:var(--ink3);font-size:12px;text-align:center;padding:20px;border-top:1px solid var(--line)}
+#gtip{position:fixed;pointer-events:none;z-index:100;background:rgba(6,11,22,.97);border:1px solid var(--line2);border-radius:8px;padding:8px 11px;font-size:12.5px;max-width:280px;opacity:0;transition:opacity .12s;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#gtip b{color:var(--accent2)}
+
+@media (max-width:1280px){
+  .ov-top,.mon,.pred,.dec,.roi,.road{grid-template-columns:1fr}
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .log{height:260px}
+}
+@media (max-width:820px){
+  .stages,.vs,.pred2,.hero,.survey{grid-template-columns:1fr 1fr}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .logic{grid-template-columns:1fr}
+  .lnode:not(:last-child)::after{content:"▼";right:auto;left:50%;top:auto;bottom:-13px;transform:none}
+  .brand .t2{display:none}
+  .top{flex-wrap:wrap;position:relative}
+  .ctrls{justify-content:flex-start}
+  nav.tabs{top:auto;position:relative}
+  .stage .arrow{display:none}
+  .out{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#00a888"/></linearGradient></defs>
+      <rect x="1" y="1" width="38" height="38" rx="9" fill="none" stroke="url(#lg)" stroke-width="1.5"/>
+      <path d="M11 30 L14 12 H26 L29 30 Z" fill="none" stroke="url(#lg)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M14 9 Q20 4 26 9" fill="none" stroke="#38bdf8" stroke-width="1.6"/>
+      <path d="M20 17 C17 21 17 24 20 25 C23 24 23 21 20 17Z" fill="#00a888"/>
+    </svg>
+    <div style="min-width:0">
+      <div class="t1">冷卻水塔 <em>AI</em> 智慧水質管理系統</div>
+      <div class="t2">以 AI 驅動之冷卻水塔智慧水質管理與節水減藥控制技術 · LSI × ORP 雙軌智慧控制</div>
+    </div>
+  </div>
+  <div class="ctrls">
+    <div class="seg mode" role="group" aria-label="操作模式">
+      <button data-mode="trad">傳統操作</button>
+      <button data-mode="ai" class="on">AI 智慧控制</button>
+    </div>
+    <div class="seg speed" role="group" aria-label="模擬速度" title="模擬時間流速">
+      <button data-speed="0.0833">1 秒＝5 分</button>
+      <button data-speed="0.5" class="on">1 秒＝30 分</button>
+      <button data-speed="2">1 秒＝2 時</button>
+    </div>
+    <button class="iconbtn" id="pause" title="暫停／繼續模擬">❚❚</button>
+    <div class="clock">模擬時間 <b id="clk">—</b></div>
+    <span class="demo" title="本頁所有即時數據皆為依技術架構建立之模擬展示資料">DEMO 模擬</span>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-p="ov" class="on"><span class="n">01</span>系統總覽</button>
+  <button data-p="mon"><span class="n">02</span>智慧監測</button>
+  <button data-p="pred"><span class="n">03</span>智慧預測</button>
+  <button data-p="dec"><span class="n">04</span>智慧決策</button>
+  <button data-p="roi"><span class="n">05</span>效益試算</button>
+  <button data-p="road"><span class="n">06</span>導入藍圖</button>
+</nav>
+
+<main>
+<!-- ================= 01 OVERVIEW ================= -->
+<section class="page on" id="p-ov">
+  <div class="pagehead">
+    <div>
+      <h2><small>SYSTEM OVERVIEW</small>從「固定設定值」升級為「依實際水質風險」的主動式控制</h2>
+      <p>系統以 <b>LSI（蘭氏飽和指數）</b>決定合理的用水與排污、以 <b>ORP（氧化還原電位）</b>決定殺菌劑投加時機，再由 AI 整合水質、水量與熱質傳資訊，達成<b>節水、減藥、降低人工維運與穩定運轉</b>。切換右上角「傳統操作／AI 智慧控制」即可比較兩種模式。</p>
+    </div>
+  </div>
+
+  <div class="grid ov-top">
+    <div class="panel">
+      <div class="ph">
+        <h3><span class="tag">DIGITAL TWIN</span>冷卻水塔即時運轉示意</h3>
+        <div class="legendrow">
+          <span><i style="background:#38bdf8"></i>循環水</span>
+          <span><i style="background:#7dd3fc"></i>補水</span>
+          <span><i style="background:#d28e05"></i>排污</span>
+          <span><i style="background:#00a888"></i>殺菌劑</span>
+          <span><i style="background:transparent;border-top:1.5px dashed #38bdf8;height:0"></i>AI 控制訊號</span>
+        </div>
+      </div>
+      <svg id="tower" viewBox="0 0 800 470" role="img" aria-label="冷卻水塔系統示意圖，滑鼠移到感測器可查看說明">
+        <defs>
+          <linearGradient id="towerG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2b4a"/><stop offset="1" stop-color="#0f1b31"/></linearGradient>
+          <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e6fb8" id="w1"/><stop offset="1" stop-color="#0d3560" id="w2"/></linearGradient>
+          <pattern id="fill" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#2b4673" stroke-width="2"/></pattern>
+          <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#7aa7d9"/></marker>
+        </defs>
+        <!-- AI controller -->
+        <g class="hot" data-tip="<b>AI 邊緣控制器</b><br>整合即時感測、虛擬感測模型（EC→硬度/鹼度/TDS→LSI）、蒸發預測模型與 ORP 模型，自動輸出排污閥開度與加藥泵啟停。">
+          <rect x="24" y="40" width="170" height="86" rx="10" fill="#0b1a2e" stroke="#38bdf8" stroke-width="1.4"/>
+          <text x="109" y="64" text-anchor="middle" fill="#e6eef8" font-size="14" font-weight="700">AI 邊緣控制器</text>
+          <text x="109" y="84" text-anchor="middle" fill="#9fb1ca" font-size="11">監測 → 預測 → 決策 → 優化</text>
+          <text x="109" y="108" text-anchor="middle" fill="#22d3ee" font-size="12" class="mono" id="tw-ctl">COC 設定 —</text>
+        </g>
+        <!-- signals -->
+        <path class="sig" d="M109 126 V 300 H 150"/>
+        <path class="sig" d="M109 300 V 420 H 196"/>
+        <path class="sig" d="M194 70 H 600 V 340"/>
+        <path class="sig" d="M194 100 C 330 140, 380 360, 450 404"/>
+
+        <!-- air in arrows -->
+        <g opacity=".8">
+          <path d="M160 262 H 214" stroke="#7aa7d9" stroke-width="2" marker-end="url(#ar)"/>
+          <path d="M160 282 H 214" stroke="#7aa7d9" stroke-width="2" marker-end="url(#ar)"/>
+          <path d="M590 262 H 538" stroke="#7aa7d9" stroke-width="2" marker-end="url(#ar)"/>
+          <path d="M590 282 H 538" stroke="#7aa7d9" stroke-width="2" marker-end="url(#ar)"/>
+        </g>
+        <g class="hot" data-tip="<b>進氣溫濕度感測</b><br>量測空氣進口乾濕球溫度與相對濕度，搭配出氣條件與風量，用含濕量差推估蒸發水量。">
+          <rect x="128" y="200" width="104" height="44" rx="8" fill="#0b1a2e" stroke="#2f4262"/>
+          <text x="180" y="217" text-anchor="middle" fill="#9fb1ca" font-size="11">進氣 T / RH</text>
+          <text x="180" y="235" text-anchor="middle" fill="#e6eef8" font-size="12.5" class="mono" id="tw-air-in">—</text>
+        </g>
+
+        <!-- tower body -->
+        <path d="M255 78 H 495 L 532 302 H 218 Z" fill="url(#towerG)" stroke="#3b5a8a" stroke-width="1.5"/>
+        <rect x="262" y="150" width="226" height="60" fill="url(#fill)" opacity=".9"/>
+        <text x="375" y="185" text-anchor="middle" fill="#7aa7d9" font-size="11" opacity=".9">填料（熱交換區）</text>
+        <!-- louvers -->
+        <g stroke="#3b5a8a" stroke-width="2">
+          <path d="M226 238 l14 10 M224 254 l14 10 M222 270 l14 10 M220 286 l14 10"/>
+          <path d="M524 238 l-14 10 M526 254 l-14 10 M528 270 l-14 10 M530 286 l-14 10"/>
+        </g>
+        <!-- distribution header -->
+        <path d="M270 112 H 480" stroke="#38bdf8" stroke-width="4"/>
+        <g id="drops" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" opacity=".8"></g>
+        <!-- fan -->
+        <rect x="320" y="50" width="110" height="28" rx="3" fill="#13223d" stroke="#3b5a8a"/>
+        <g transform="translate(375 50) scale(1 .3)">
+          <g class="fan" id="fan">
+            <circle r="46" fill="none" stroke="#2f4262"/>
+            <path d="M0 0 L44 -10 L44 10Z M0 0 L-44 10 L-44 -10Z M0 0 L-10 -44 L10 -44Z M0 0 L10 44 L-10 44Z" fill="#5d7fae"/>
+            <circle r="7" fill="#9fb1ca"/>
+          </g>
+        </g>
+        <g id="plumes" fill="#9fb1ca">
+          <ellipse class="plume" cx="350" cy="30" rx="18" ry="10" style="animation-delay:0s"/>
+          <ellipse class="plume" cx="380" cy="26" rx="22" ry="11" style="animation-delay:1s"/>
+          <ellipse class="plume" cx="405" cy="31" rx="16" ry="9" style="animation-delay:2s"/>
+        </g>
+        <g class="hot" data-tip="<b>出氣溫濕度感測</b><br>出口空氣接近飽和，與進氣含濕量相減 × 風量 ＝ 蒸發水量（取代經驗估算）。">
+          <rect x="446" y="6" width="112" height="44" rx="8" fill="#0b1a2e" stroke="#2f4262"/>
+          <text x="502" y="23" text-anchor="middle" fill="#9fb1ca" font-size="11">出氣 T / RH</text>
+          <text x="502" y="41" text-anchor="middle" fill="#e6eef8" font-size="12.5" class="mono" id="tw-air-out">—</text>
+        </g>
+        <text x="375" y="140" text-anchor="middle" fill="#9fb1ca" font-size="11.5">蒸發 <tspan class="mono" fill="#e6eef8" id="tw-evap">—</tspan> m³/h</text>
+
+        <!-- basin -->
+        <rect x="210" y="302" width="330" height="46" rx="4" fill="url(#waterG)" stroke="#3b5a8a" id="basin"/>
+        <text x="375" y="330" text-anchor="middle" fill="#cfe6ff" font-size="12">集水槽</text>
+
+        <!-- heat exchanger -->
+        <g class="hot" data-tip="<b>熱交換器／冷凝器</b><br>製程或空調熱負荷由循環水帶走，再送回水塔蒸發散熱。">
+          <rect x="640" y="110" width="140" height="96" rx="8" fill="#13223d" stroke="#3b5a8a"/>
+          <path d="M655 135 h110 M655 150 h110 M655 165 h110 M655 180 h110" stroke="#2f4262" stroke-width="2"/>
+          <text x="710" y="128" text-anchor="middle" fill="#e6eef8" font-size="12" font-weight="600">熱交換器</text>
+          <text x="710" y="198" text-anchor="middle" fill="#9fb1ca" font-size="10.5">製程／空調熱負荷</text>
+        </g>
+        <!-- circulating loop -->
+        <path class="flow" id="f-hot" d="M640 128 H 600 V 98 H 482 V 112" stroke="#f18a59" stroke-width="3"/>
+        <path class="flow" id="f-cold" d="M540 322 H 614 V 228 H 700 V 206" stroke="#38bdf8" stroke-width="3"/>
+        <g class="hot" data-tip="<b>循環水泵</b><br>集水槽冷水送往熱交換器。">
+          <circle cx="614" cy="270" r="13" fill="#13223d" stroke="#38bdf8" stroke-width="1.5"/>
+          <path d="M608 264 L622 270 L608 276Z" fill="#38bdf8" transform="rotate(-90 614 270)"/>
+        </g>
+
+        <!-- makeup -->
+        <path class="flow" id="f-mk" d="M18 320 H 210" stroke="#7dd3fc" stroke-width="3"/>
+        <g class="hot" data-tip="<b>補水流量計</b><br>補水量 M ＝ 蒸發 E ＋ 排污 B ＋ 飛散 D。濃縮倍率越高，補水越少。">
+          <circle cx="80" cy="320" r="13" fill="#0b1a2e" stroke="#7dd3fc" stroke-width="1.5"/>
+          <text x="80" y="324" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700">FM</text>
+        </g>
+        <text x="20" y="306" fill="#9fb1ca" font-size="11.5">補水 <tspan class="mono" fill="#e6eef8" id="tw-mk">—</tspan> m³/h</text>
+        <g><rect x="142" y="312" width="16" height="16" fill="#0b1a2e" stroke="#7dd3fc"/><path d="M142 312 L158 328 M158 312 L142 328" stroke="#7dd3fc"/></g>
+
+        <!-- blowdown -->
+        <path class="flow" id="f-bd" d="M300 348 V 420 H 30 V 450" stroke="#d28e05" stroke-width="3"/>
+        <g class="hot" data-tip="<b>自動排污閥</b><br>傳統：導電度超過固定設定值才開閥。<br>AI：依 LSI 推算動態 EC 區間，連續微調排污量。">
+          <path d="M184 410 L208 430 V 410 L184 430 Z" fill="#0b1a2e" stroke="#d28e05" stroke-width="1.6" id="tw-valve"/>
+        </g>
+        <text x="40" y="408" fill="#9fb1ca" font-size="11.5">排污 <tspan class="mono" fill="#e6eef8" id="tw-bd">—</tspan> m³/h</text>
+        <text x="40" y="462" fill="#647896" font-size="10.5">→ 排放</text>
+
+        <!-- dosing -->
+        <g class="hot" data-tip="<b>殺菌劑加藥系統</b><br>傳統：人工每日批次投加大量固體氯錠。<br>AI：ORP 低於下限才啟動液態加藥泵，少量分次，並受餘氯上限與加藥量限制保護。">
+          <rect x="372" y="382" width="48" height="62" rx="5" fill="#0b1a2e" stroke="#00a888" stroke-width="1.4"/>
+          <rect x="374" y="410" width="44" height="32" rx="3" fill="#00a888" opacity=".35"/>
+          <text x="396" y="400" text-anchor="middle" fill="#9fb1ca" font-size="10">藥劑槽</text>
+          <circle cx="452" cy="404" r="11" fill="#0b1a2e" stroke="#00a888" stroke-width="1.5" id="tw-pump"/>
+          <text x="452" y="408" text-anchor="middle" fill="#00a888" font-size="9" font-weight="700">P</text>
+        </g>
+        <path class="flow" id="f-dose" d="M420 404 H 441 M452 393 V 348" stroke="#00a888" stroke-width="2.5"/>
+        <text x="372" y="462" fill="#9fb1ca" font-size="11" id="tw-dose-txt">加藥 —</text>
+
+        <!-- sensor rack -->
+        <path d="M520 348 V 396 H 560" stroke="#5d7fae" stroke-width="2" fill="none"/>
+        <g>
+          <rect x="560" y="356" width="232" height="104" rx="10" fill="#0b1a2e" stroke="#2f4262"/>
+          <text x="572" y="374" fill="#9fb1ca" font-size="11">線上水質感測站</text>
+          <text x="784" y="374" text-anchor="end" fill="#22d3ee" font-size="10.5" id="tw-lsi">LSI —</text>
+        </g>
+        <g id="rack"></g>
+      </svg>
+      <div class="hint">滑鼠移到元件上可查看說明；水流速度與數值隨模擬即時變化。目前檢視模式：<b id="modeName" style="color:var(--ai)">AI 智慧控制</b></div>
+    </div>
+
+    <div class="grid" style="align-content:start">
+      <div class="panel" style="padding-bottom:10px">
+        <div class="ph"><h3><span class="tag">48H</span>AI vs 傳統：近 48 小時模擬比較</h3></div>
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px" id="kpis"></div>
+        <div class="hint" style="margin-top:8px">同一座冷卻水塔、同樣天候與熱負荷下，兩種控制模式同步模擬之結果。實際數值待場域驗證。</div>
+      </div>
+      <div class="panel">
+        <div class="ph"><h3><span class="tag">NOW</span>目前風險狀態</h3><span class="sub" id="nowMode">AI 智慧控制</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><div class="hint">結垢風險 LSI</div><div style="font-size:24px;font-weight:700" class="num" id="nowLsi">—</div><div id="nowLsiSt"></div></div>
+          <div><div class="hint">生物污染控制 ORP</div><div style="font-size:24px;font-weight:700" class="num" id="nowOrp">—</div><div id="nowOrpSt"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid stages" style="margin-top:14px">
+    <div class="panel stage" data-go="mon"><div class="no">STAGE 01</div><h4>智慧監測<span>MONITORING</span></h4><p>即時監測 pH、EC、水溫、ORP、餘氯、補排水量與空氣進出口溫濕度，建立場域數據庫。</p><div class="go">查看即時監測 →</div><span class="arrow">▶</span></div>
+    <div class="panel stage" data-go="pred"><div class="no">STAGE 02</div><h4>智慧預測<span>PREDICTION</span></h4><p>由 EC 虛擬感測鈣硬度、鹼度、TDS，即時推估 pHs 與 LSI；預測蒸發量與 ORP 趨勢。</p><div class="go">查看預測模型 →</div><span class="arrow">▶</span></div>
+    <div class="panel stage" data-go="dec"><div class="no">STAGE 03</div><h4>智慧決策<span>DECISION</span></h4><p>依 LSI 容許區間決定最佳濃縮倍率與補排水量；依 ORP 與餘氯判定加藥時機與劑量。</p><div class="go">查看控制策略 →</div><span class="arrow">▶</span></div>
+    <div class="panel stage" data-go="roi"><div class="no">STAGE 04</div><h4>智慧優化<span>OPTIMIZATION</span></h4><p>運轉數據回饋持續修正模型，在風險可接受下最大化濃縮倍率、最小化用水與藥劑。</p><div class="go">試算節省效益 →</div></div>
+  </div>
+
+  <div class="grid vs" style="margin-top:14px">
+    <div class="panel"><div class="ph"><h3 style="color:#f4a27a">傳統操作模式的問題</h3></div>
+      <ul class="bad">
+        <li><b>固定導電度排污：</b>設定值保守，濃縮倍率偏低，大量可用的水被提早排掉。</li>
+        <li><b>人工批次投加氯錠：</b>投藥瞬間過量、之後長時間不足，ORP 大幅擺盪。</li>
+        <li><b>水質靠定期人工採樣：</b>硬度、鹼度結果延遲，結垢與藻類常是事後才發現。</li>
+        <li><b>蒸發量靠經驗估算：</b>補排水量無法依天候與負荷即時調整。</li>
+      </ul>
+    </div>
+    <div class="panel"><div class="ph"><h3 style="color:#5eead4">AI 智慧控制帶來的改變</h3></div>
+      <ul class="gd">
+        <li><b>LSI 決定用水：</b>在結垢風險容許內動態提高濃縮倍率 → 補水、排污同步下降。</li>
+        <li><b>ORP 決定加藥：</b>低於下限才少量分次投加，殺菌能力穩定且避免過量。</li>
+        <li><b>虛擬感測：</b>以即時 EC＋水溫推估硬度、鹼度、TDS 與 LSI，降低採樣頻率與成本。</li>
+        <li><b>持續優化：</b>考量季節、溫濕度、補充水質與負荷變化，自主修正控制參數。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="panel core" style="margin-top:14px">
+    <p>核心創新：<b>以 LSI 決定合理用水與排污需求，以 ORP 輔助判定殺菌劑投加需求</b>，並透過 AI 整合水質、水量及熱質傳資訊，將傳統被動式、固定設定值的操作，提升為以實際水質風險與運轉需求為基礎的主動式智慧控制。</p>
+  </div>
+</section>
+
+<!-- ================= 02 MONITOR ================= -->
+<section class="page" id="p-mon">
+  <div class="pagehead"><div><h2><small>STAGE 01 · MONITORING</small>智慧監測：建立場域水質與運轉數據基礎</h2>
+  <p>線上感測與數據擷取系統即時收集水質、水量與空氣條件。點選任一數據卡，下方趨勢圖會同時呈現「傳統操作」與「AI 智慧控制」兩條曲線。</p></div></div>
+  <div class="grid mon">
+    <div class="grid" style="align-content:start">
+      <div class="panel"><div class="ph"><h3><span class="tag">LIVE</span>即時感測數據</h3><span class="sub">數值卡顯示目前檢視模式：<b id="monMode" style="color:var(--ai)">AI 智慧控制</b>（右上角切換）</span></div>
+        <div class="tiles" id="tiles"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><h3 id="mainTitle">趨勢</h3>
+          <div class="rangebtns"><div class="legendrow" id="mainLeg"></div>
+            <div class="seg" id="rangeSeg"><button data-h="12">12 小時</button><button data-h="24">24 小時</button><button data-h="48" class="on">48 小時</button></div></div>
+        </div>
+        <div class="chartbox" id="mainChart"></div>
+        <div class="hint" id="mainNote"></div>
+      </div>
+    </div>
+    <div class="panel" style="align-self:start">
+      <div class="ph"><h3><span class="tag">CTRL</span>控制狀態與事件紀錄</h3></div>
+      <div class="ctlstate" id="ctlstate"></div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 03 PREDICTION ================= -->
+<section class="page" id="p-pred">
+  <div class="pagehead"><div><h2><small>STAGE 02 · PREDICTION</small>智慧預測：虛擬感測與水質風險預測模型</h2>
+  <p>LSI ＝ 循環水實際 pH − 碳酸鈣飽和 pH（pHs），而 pHs 受 TDS、鈣硬度、總鹼度與水溫影響。系統以場域採樣建立「EC ↔ 水質」關聯模型，只要即時 EC、水溫與 pH，就能連續推估 LSI，不必每次都採樣化驗。</p></div></div>
+  <div class="grid pred">
+    <div class="panel">
+      <div class="ph"><h3><span class="tag">MODEL</span>EC 關聯模型（場域採樣 20 組・示意資料）</h3>
+        <div class="seg" id="fitSeg"><button data-k="ca" class="on">鈣硬度</button><button data-k="alk">總鹼度</button><button data-k="tds">TDS</button></div></div>
+      <div class="legendrow" id="fitLeg" style="margin-bottom:4px"></div>
+      <div class="chartbox sm" id="fitChart"></div>
+      <div class="hint" id="fitEq"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h3><span class="tag">VIRTUAL SENSOR</span>虛擬感測：EC → LSI 即時推估</h3><button class="btn" id="useLive">帶入即時感測值</button></div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px;align-items:center">
+        <div>
+          <div class="sl"><div class="row"><span>循環水導電度 EC</span><b id="vEC"></b></div><input type="range" id="iEC" min="500" max="2800" step="10" value="1850"></div>
+          <div class="sl"><div class="row"><span>循環水溫</span><b id="vT"></b></div><input type="range" id="iT" min="20" max="42" step="0.5" value="32"></div>
+          <div class="sl"><div class="row"><span>pH（感測器）</span><b id="vPH"></b></div><input type="range" id="iPH" min="7.2" max="9.2" step="0.01" value="8.37"></div>
+        </div>
+        <svg class="gauge" id="gauge" viewBox="0 0 240 150"></svg>
+      </div>
+      <div class="out" style="margin-top:8px">
+        <div class="o"><div class="lb">鈣硬度（推估）</div><div class="v num" id="oCa"></div></div>
+        <div class="o"><div class="lb">總鹼度（推估）</div><div class="v num" id="oAlk"></div></div>
+        <div class="o"><div class="lb">TDS（推估）</div><div class="v num" id="oTDS"></div></div>
+      </div>
+      <div class="formula" style="margin-top:8px">pHs = (9.3 + A + B) − (C + D)　｜　<b>LSI = pH − pHs</b> = <b id="oLsiF"></b><br>
+        A=(log TDS−1)/10=<span id="fA"></span>　B=−13.12·log(T+273)+34.55=<span id="fB"></span><br>C=log Ca−0.4=<span id="fC"></span>　D=log Alk=<span id="fD"></span>　→ pHs=<span id="fPHS"></span></div>
+    </div>
+  </div>
+  <div class="grid pred2" style="margin-top:14px">
+    <div class="panel">
+      <div class="ph"><h3><span class="tag">EVAPORATION</span>蒸發水量預測（熱質傳 × 水量平衡）</h3></div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:6px 16px">
+        <div class="sl"><div class="row"><span>進氣乾球溫度</span><b id="vTi"></b></div><input type="range" id="iTi" min="15" max="38" step="0.5" value="30"></div>
+        <div class="sl"><div class="row"><span>進氣相對濕度</span><b id="vRi"></b></div><input type="range" id="iRi" min="30" max="95" step="1" value="65"></div>
+        <div class="sl"><div class="row"><span>出氣溫度</span><b id="vTo"></b></div><input type="range" id="iTo" min="20" max="42" step="0.5" value="34"></div>
+        <div class="sl"><div class="row"><span>出氣相對濕度</span><b id="vRo"></b></div><input type="range" id="iRo" min="80" max="100" step="1" value="95"></div>
+        <div class="sl" style="grid-column:1/-1"><div class="row"><span>風量</span><b id="vAf"></b></div><input type="range" id="iAf" min="50000" max="600000" step="5000" value="180000"></div>
+      </div>
+      <div class="wbar">
+        <div class="r"><span>進氣含濕量</span><div class="b"><i id="bWi" style="background:var(--s1)"></i></div><span class="num" id="oWi"></span></div>
+        <div class="r"><span>出氣含濕量</span><div class="b"><i id="bWo" style="background:var(--s4)"></i></div><span class="num" id="oWo"></span></div>
+      </div>
+      <div class="out" style="margin-top:10px">
+        <div class="o"><div class="lb">蒸發水量</div><div class="v num" id="oE"></div></div>
+        <div class="o"><div class="lb">每日蒸發</div><div class="v num" id="oEd"></div></div>
+        <div class="o"><div class="lb">含濕量差 Δw</div><div class="v num" id="oDw"></div></div>
+      </div>
+      <div class="formula" style="margin-top:8px">蒸發量 E = ρ<sub>air</sub> × 風量 × (w<sub>出</sub> − w<sub>進</sub>)　w = 0.622·p<sub>v</sub>/(P − p<sub>v</sub>)</div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h3><span class="tag">ORP MODEL</span>ORP 與殺菌能力、生物污染風險</h3></div>
+      <div class="legendrow" id="orpLeg" style="margin-bottom:4px"></div>
+      <div class="chartbox xs" id="orpCurve"></div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:6px 16px;margin-top:6px">
+        <div class="sl"><div class="row"><span>自由餘氯</span><b id="vFC"></b></div><input type="range" id="iFC" min="0" max="3" step="0.02" value="0.5"></div>
+        <div class="sl"><div class="row"><span>循環水 pH</span><b id="vPH2"></b></div><input type="range" id="iPH2" min="7.2" max="9.0" step="0.01" value="8.35"></div>
+      </div>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div><span class="hint">預測 ORP</span> <b style="font-size:22px" class="num" id="oORP"></b> <span class="hint">mV</span></div><div id="oOrpSt"></div></div>
+      <div class="hint" style="margin-top:4px">pH 越高，同樣餘氯的氧化能力（ORP）越低 → 高濃縮倍率操作時更需要以 ORP 而非固定劑量判斷加藥。曲線為示意模型，實際關係由場域數據校正。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 DECISION ================= -->
+<section class="page" id="p-dec">
+  <div class="pagehead"><div><h2><small>STAGE 03 · DECISION-MAKING</small>智慧決策：LSI × ORP 雙軌動態控制</h2>
+  <p>依場域水質設定 LSI 容許上下限 → 反推可容許的 pHs → 轉換為循環水 EC 動態控制區間 → 算出最佳濃縮倍率（COC），再結合蒸發量與鹽類質量平衡決定排污與補水量。調整下方「LSI 上限」也會即時改變上方模擬中 AI 的控制目標。</p></div></div>
+  <div class="grid dec">
+    <div class="panel">
+      <div class="ph"><h3><span class="tag">INPUT</span>LSI 控制參數</h3></div>
+      <div class="sl ai"><div class="row"><span>LSI 容許上限（結垢側）</span><b id="vLhi"></b></div><input type="range" id="iLhi" min="0.8" max="2.4" step="0.05" value="1.5"><div class="note">依藥劑（如阻垢劑）條件與設備需求設定，示範值</div></div>
+        <div class="sl"><div class="row"><span>LSI 容許下限（腐蝕側）</span><b id="vLlo"></b></div><input type="range" id="iLlo" min="-0.5" max="0.8" step="0.05" value="0.5"></div>
+      <div class="grp"><h5>補充水水質</h5>
+        <div class="sl"><div class="row"><span>補充水 EC</span><b id="vMec"></b></div><input type="range" id="iMec" min="150" max="700" step="10" value="350"></div>
+        <div class="sl"><div class="row"><span>補充水鈣硬度</span><b id="vMca"></b></div><input type="range" id="iMca" min="20" max="200" step="5" value="60"></div>
+        <div class="sl"><div class="row"><span>補充水總鹼度</span><b id="vMalk"></b></div><input type="range" id="iMalk" min="20" max="200" step="5" value="50"></div>
+      </div>
+      <div class="grp"><h5>運轉條件</h5>
+        <div class="sl"><div class="row"><span>循環水溫</span><b id="vDT"></b></div><input type="range" id="iDT" min="22" max="42" step="0.5" value="32"></div>
+        <div class="sl"><div class="row"><span>蒸發水量 E</span><b id="vDE"></b></div><input type="range" id="iDE" min="0.5" max="20" step="0.1" value="3.4"></div>
+        <div class="sl trad"><div class="row"><span>傳統固定濃縮倍率</span><b id="vDC"></b></div><input type="range" id="iDC" min="1.5" max="5" step="0.1" value="3.0"></div>
+      </div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="panel">
+        <div class="ph"><h3><span class="tag">OUTPUT</span>AI 決策結果</h3><span class="sub">實務上另受矽酸鹽、氯離子與腐蝕條件限制，系統 COC 上限設為 8</span></div>
+        <div class="out" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+          <div class="o"><div class="lb">AI 建議濃縮倍率</div><div class="v num" style="color:#5eead4" id="dCoc"></div></div>
+          <div class="o"><div class="lb">EC 動態控制區間</div><div class="v num" id="dEc"></div></div>
+          <div class="o"><div class="lb">補水量（AI／傳統）</div><div class="v num" id="dM"></div></div>
+          <div class="o"><div class="lb">排污量（AI／傳統）</div><div class="v num" id="dB"></div></div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:12px">
+          <div><div class="ph" style="margin-bottom:2px"><h3 style="font-size:13.5px">LSI 隨濃縮倍率變化</h3></div><div class="legendrow" id="lsiLeg"></div><div class="chartbox sm" id="lsiChart"></div></div>
+          <div><div class="ph" style="margin-bottom:2px"><h3 style="font-size:13.5px">補水量與排污量隨濃縮倍率變化</h3></div><div class="legendrow" id="wLeg"></div><div class="chartbox sm" id="wChart"></div></div>
+        </div>
+        <div class="formula" style="margin-top:10px">水量平衡：<b>M = E + B + D</b>　濃縮倍率：<b>COC = M / (B + D) = EC<sub>循環</sub> / EC<sub>補充</sub></b>　→　排污 <b>B = E / (COC − 1) − D</b>，補水 <b>M = E · COC / (COC − 1)</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <div class="ph"><h3><span class="tag">ORP LOOP</span>ORP 智慧加藥控制邏輯（即時運作中）</h3><span class="sub">ORP 控制區間 <b class="num" id="orpBand"></b>（示範值，依場域驗證設定）・餘氯上限 <b>1.0 mg/L</b></span></div>
+    <div class="logic" id="logic">
+      <div class="lnode" id="L1"><b>① 即時監測</b>ORP <span class="num" id="lOrp">—</span> mV・餘氯 <span class="num" id="lFc">—</span> mg/L・pH <span class="num" id="lPh">—</span></div>
+      <div class="lnode" id="L2"><b>② 是否低於下限？</b>ORP &lt; <span id="lLo"></span> mV 且確認有加藥需求</div>
+      <div class="lnode guard" id="L3"><b>③ 安全保護</b>餘氯 &lt; 上限、累計加藥量未超限，才允許加藥</div>
+      <div class="lnode" id="L4"><b>④ 液態殺菌劑加藥</b>加藥泵少量、分次投加 <span id="lPump" class="num"></span></div>
+      <div class="lnode" id="L5"><b>⑤ 回到目標區間即停止</b>ORP ≥ <span id="lHi"></span> mV 停止，持續監測</div>
+    </div>
+    <div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);margin-top:14px">
+      <div><div class="ph" style="margin-bottom:2px"><h3 style="font-size:13.5px">ORP 48 小時比較：人工批次氯錠 vs AI 少量分次</h3></div><div class="legendrow" id="orpCmpLeg"></div><div class="chartbox sm" id="orpCmp"></div></div>
+      <div>
+        <div class="ph" style="margin-bottom:6px"><h3 style="font-size:13.5px">控制成效（近 48 小時）</h3></div>
+        <div class="hbars" id="orpStats"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 05 ROI ================= -->
+<section class="page" id="p-roi">
+  <div class="pagehead"><div><h2><small>STAGE 04 · OPTIMIZATION · BENEFIT</small>效益試算：輸入您的場域條件</h2>
+  <p>依水量平衡公式計算提高濃縮倍率後的節水與減排效果，並加計減藥與人力節省。左側參數皆可依實際帳單與場域條件調整；預設值為示範假設。</p></div></div>
+  <div class="grid roi">
+    <div class="panel">
+      <div class="ph"><h3><span class="tag">INPUT</span>場域與成本參數</h3><button class="btn" id="resetRoi">恢復預設</button></div>
+      <div id="roiInputs"></div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="hero" id="roiHero"></div>
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <div class="panel"><div class="ph"><h3><span class="tag">WATER</span>年用水比較</h3></div><div class="hbars" id="roiBars"></div></div>
+        <div class="panel"><div class="ph"><h3><span class="tag">SAVING</span>年效益組成</h3><span class="sub" id="roiTotal"></span></div><div class="stack" id="roiStack"></div><div class="stackleg" id="roiStackLeg"></div>
+          <div class="disclaim">節水、減排污依水量平衡公式計算；減藥比例與人力節省為假設值，正式效益以場域驗證數據為準。</div></div>
+      </div>
+      <div class="panel"><div class="ph"><h3><span class="tag">CASH FLOW</span>累計淨效益（10 年）</h3><div class="legendrow" id="cfLeg"></div></div><div class="chartbox sm" id="cfChart"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 06 ROADMAP ================= -->
+<section class="page" id="p-road">
+  <div class="pagehead"><div><h2><small>IMPLEMENTATION ROADMAP</small>導入藍圖：從場域調查到自主優化</h2>
+  <p>點選右側階段，左側流程圖會標示該階段涉及的工作項目；滑鼠移到流程節點可看說明。</p></div></div>
+  <div class="grid road">
+    <div class="panel"><div class="ph"><h3><span class="tag">ARCHITECTURE</span>系統技術流程</h3>
+      <div class="legendrow"><span><i class="dot" style="background:#8a7a3c"></i>數據與模型</span><span><i class="dot" style="background:#9a5a3a"></i>LSI 結垢與水量控制</span><span><i class="dot" style="background:#3a5f9a"></i>蒸發預測</span><span><i class="dot" style="background:#2f7a52"></i>ORP 殺菌與加藥控制</span></div></div>
+      <svg id="flow" viewBox="0 0 700 640"></svg>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="stagecards" id="stagecards"></div>
+      <div class="panel"><div class="ph"><h3><span class="tag">FIELD SURVEY</span>場域水質調查規劃</h3></div>
+        <div class="survey">
+          <div class="o"><div class="v">2</div><div class="lb">個月調查期</div></div>
+          <div class="o"><div class="v">2 天</div><div class="lb">原則每 2 天採樣一次</div></div>
+          <div class="o"><div class="v">≥ 20</div><div class="lb">組有效水質數據</div></div>
+          <div class="o"><div class="v">2</div><div class="lb">補充水＋循環水</div></div>
+        </div>
+        <div class="chips"><span>鈣離子</span><span>鎂離子</span><span>總鹼度</span><span>TDS</span><span>殺菌劑投加紀錄</span><span>藻類滋生情形</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <div class="ph"><h3><span class="tag">COMPARE</span>傳統操作 vs AI 智慧控制</h3></div>
+    <div style="overflow-x:auto"><table class="cmp">
+      <thead><tr><th>項目</th><th>傳統操作</th><th>AI 智慧控制</th></tr></thead>
+      <tbody>
+        <tr><td>排污控制</td><td class="t">固定導電度設定值，到點才開閥</td><td class="a">依 LSI 推算 EC 動態控制區間，連續調整排污量</td></tr>
+        <tr><td>濃縮倍率</td><td class="t">保守固定（常見約 3 倍）</td><td class="a">在結垢／腐蝕／生物污染風險容許內最大化</td></tr>
+        <tr><td>殺菌加藥</td><td class="t">人工批次投加大量固體氯錠</td><td class="a">ORP 觸發液態殺菌劑少量、分次投加，具餘氯上限保護</td></tr>
+        <tr><td>水質掌握</td><td class="t">定期人工採樣，結果延遲</td><td class="a">EC 虛擬感測即時推估硬度、鹼度、TDS 與 LSI</td></tr>
+        <tr><td>蒸發水量</td><td class="t">經驗估算</td><td class="a">空氣進出口含濕量差 × 風量即時推估</td></tr>
+        <tr><td>風險管理</td><td class="t">結垢、藻類多為事後發現</td><td class="a">事前預測與預警</td></tr>
+        <tr><td>持續改善</td><td class="t">參數固定，不隨季節調整</td><td class="a">運轉數據回饋，持續修正模型與控制參數</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+</main>
+
+<footer>國立臺灣大學新碳勘科技研究中心 淨零水科技組 Net-Zero WaterTech Hub ・ 以AI驅動之冷卻水塔智慧水質管理與節水減藥控制技術（范振軒，2026-12-02）<br>
+本頁即時數據為依技術架構建立之模擬展示，效益試算參數為假設值；實際效益以場域驗證結果為準。</footer>
+<div id="gtip"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const fmt=(v,d=0)=>Number.isFinite(v)?Number(v).toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const C={trad:'#e76624',ai:'#00a888',s1:'#338ced',s4:'#d28e05',ink:'#e6eef8',ink2:'#9fb1ca',ink3:'#647896',grid:'#1a2840',axis:'#2f4262',surface:'#0d1628',good:'#0aac23',warn:'#fbb315',serious:'#f18a59',crit:'#dc3c3d'};
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+const R=rng(20261202);
+const gauss=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+
+/* ================= Chemistry & simulation ================= */
+const CFG={V:120,ECm:350,CaPerEC:60/350,AlkPerEC:50/350,TDSPerEC:0.65,D:0.08,tradHi:1100,tradLo:1000,tradB:8,
+  lsiLo:0.5,lsiHi:1.5,orpLo:505,orpHi:550,fcMax:1.0,pumpRate:0.6,tabletDose:4.5,tabletHours:3,tabletAt:9};
+const pHfromCOC=coc=>7.8+0.8*Math.log10(Math.max(coc,1));
+function lsiFrom(tds,ca,alk,T,pH){
+  const A=(Math.log10(tds)-1)/10, B=-13.12*Math.log10(T+273.15)+34.55, Cc=Math.log10(ca)-0.4, D=Math.log10(alk);
+  const pHs=(9.3+A+B)-(Cc+D); return {lsi:pH-pHs,pHs,A,B,C:Cc,D};
+}
+const lsiCalc=(ec,T,pH)=>lsiFrom(ec*CFG.TDSPerEC,ec*CFG.CaPerEC,ec*CFG.AlkPerEC,T,pH).lsi;
+function solveCOCgen(f,target,lo=1.05,hi=12){ if(f(lo)>target) return lo; if(f(hi)<target) return hi; for(let i=0;i<50;i++){const m=(lo+hi)/2; if(f(m)>target)hi=m; else lo=m;} return lo; }
+const lsiAtCOC=(coc,T)=>lsiCalc(coc*CFG.ECm,T,pHfromCOC(coc));
+function env(t){
+  const h=((t%24)+24)%24, day=Math.sin((h-9)/24*2*Math.PI), slow=Math.sin(t/37*2*Math.PI)*0.25;
+  const Tdb=30+3.2*day+slow*2, RH=68-12*day, load=0.85+0.15*Math.sin((h-8)/24*2*Math.PI)+slow*0.08;
+  const Tw=31.5+2.2*day*load+slow, E=3.4*load*(1+0.02*(Tdb-30));
+  return {h,Tdb,RH,Tw,E,Tout:Tw+1.0,RHout:95,sun:Math.max(0,Math.sin((h-6)/12*Math.PI))};
+}
+const orpCalc=(fc,pH)=>590+160*Math.log10(fc+0.02)-45*(pH-8.0);
+const tfmt=t=>{const d=Math.floor(t/24)+1,m=Math.floor(((t%24)+24)%24*60);return `D${d} ${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;};
+
+class Sim{
+  constructor(mode){this.mode=mode;this.t=0;this.EC=mode==='ai'?1500:1050;this.FC=0.6;this.valve=false;this.pump=false;this.tablet=0;
+    this.hist=[];this.events=[];this.lastRec=-1;this.lsiHi=CFG.lsiHi;this.ecSp=null;this.cocSp=null;this.dose=0;}
+  log(msg,lvl){this.events.push({t:this.t,msg,lvl});if(this.events.length>80)this.events.shift();}
+  step(dt){
+    const e=env(this.t),c=CFG,coc=this.EC/c.ECm,pH=pHfromCOC(coc);let B;
+    if(this.mode==='trad'){
+      if(this.EC>c.tradHi&&!this.valve){this.valve=true;this.log(`排污閥開啟：EC ${fmt(this.EC)} μS/cm 超過固定設定值 ${c.tradHi}`,'warn');}
+      if(this.EC<c.tradLo&&this.valve){this.valve=false;this.log(`排污閥關閉：EC 降至 ${c.tradLo} μS/cm 以下`,'info');}
+      B=this.valve?c.tradB:0;
+    }else{
+      const sp=clamp(solveCOCgen(x=>lsiAtCOC(x,e.Tw),this.lsiHi-0.08),2,7);
+      if(this.cocSp!==null&&Math.abs(sp-this.cocSpLogged)>0.15){this.log(`LSI 預測更新（水溫 ${e.Tw.toFixed(1)}°C）→ COC 設定 ${sp.toFixed(2)}、EC 設定 ${fmt(sp*c.ECm)} μS/cm`,'ok');this.cocSpLogged=sp;}
+      if(this.cocSp===null)this.cocSpLogged=sp;
+      this.cocSp=sp;this.ecSp=sp*c.ECm;
+      const base=Math.max(0,e.E/(sp-1)-c.D);B=clamp(base+0.02*(this.EC-this.ecSp),0,10);this.valve=B>0.05;
+    }
+    const M=e.E+B+c.D;
+    this.EC+=dt*(M*c.ECm-(B+c.D)*this.EC)/c.V;
+    const k1=0.10*(1+0.04*(e.Tw-30))*(1+0.6*e.sun),k2=0.12;let dose=0;const orp=orpCalc(this.FC,pH);
+    if(this.mode==='trad'){
+      const prevH=env(this.t-dt).h;
+      if(prevH<c.tabletAt&&e.h>=c.tabletAt){this.tablet=c.tabletHours;this.log('人工投加固體氯錠（每日批次、大量投藥）','warn');}
+      if(this.tablet>0){dose=c.tabletDose/c.tabletHours;this.tablet-=dt;}
+      if(orp<c.orpLo-60&&!this.lowWarned){this.lowWarned=true;this.log(`ORP 降至 ${orp.toFixed(0)} mV，殺菌力不足（生物滋生風險），但需等待下次人工投藥`,'warn');}
+      if(orp>c.orpLo)this.lowWarned=false;
+    }else{
+      if(!this.pump&&orp<c.orpLo&&this.FC<c.fcMax){this.pump=true;this.log(`ORP ${orp.toFixed(0)} mV 低於下限 ${c.orpLo}，加藥泵啟動（少量分次）`,'ok');}
+      if(this.pump&&(orp>=c.orpHi||this.FC>=c.fcMax)){this.pump=false;this.log(`ORP 回升至 ${orp.toFixed(0)} mV，加藥泵停止`,'info');}
+      if(this.pump)dose=c.pumpRate;
+    }
+    this.dose=dose;
+    this.FC=Math.max(0,this.FC+dt*(dose-k1*this.FC-k2*this.FC*this.FC-(B+c.D)*this.FC/c.V));
+    this.t+=dt;
+    const rec=Math.floor(this.t*12);
+    if(rec!==this.lastRec){this.lastRec=rec;
+      const n=()=>gauss();
+      const pHm=pH+0.012*n();
+      this.hist.push({t:this.t,EC:this.EC+4*n(),coc:this.EC/c.ECm,pH:pHm,Tw:e.Tw+0.05*n(),lsi:lsiCalc(this.EC,e.Tw,pH),orp:orpCalc(this.FC,pH)+2*n(),FC:this.FC,
+        M,B,E:e.E,Tdb:e.Tdb,RH:e.RH,Tout:e.Tout,RHout:e.RHout,dose,ecSp:this.ecSp,cocSp:this.cocSp,valve:this.valve,pump:this.pump});
+      if(this.hist.length>576)this.hist.shift();
+    }
+  }
+  get cur(){return this.hist[this.hist.length-1];}
+}
+const sims={trad:new Sim('trad'),ai:new Sim('ai')};
+(function warm(){const dt=1/60;for(let i=0;i<24*60*6;i++){sims.trad.step(dt);sims.ai.step(dt);}})();
+
+const S={mode:'ai',speed:0.5,paused:false,page:'ov',range:48,metric:'EC'};
+
+/* ================= Chart engine ================= */
+function niceStep(span,n){const s0=span/n,m=10**Math.floor(Math.log10(s0)),r=s0/m;return (r<1.5?1:r<3?2:r<7?5:10)*m;}
+class Chart{
+  constructor(el,opt={}){this.el=el;this.opt=opt;this.cv=document.createElement('canvas');el.appendChild(this.cv);
+    this.tip=document.createElement('div');this.tip.className='tip';el.appendChild(this.tip);this.hx=null;
+    this.cv.addEventListener('mousemove',e=>{const r=this.cv.getBoundingClientRect();this.hx=e.clientX-r.left;this.hy=e.clientY-r.top;this.draw();});
+    this.cv.addEventListener('mouseleave',()=>{this.hx=null;this.tip.style.opacity=0;this.draw();});
+    new ResizeObserver(()=>this.draw()).observe(el);}
+  set(d){this.d=d;this.draw();}
+  draw(){
+    const el=this.el,d=this.d;if(!d||!el.offsetParent)return;
+    const W=el.clientWidth,H=el.clientHeight,dpr=window.devicePixelRatio||1;if(W<10||H<10)return;
+    if(this.cv.width!==Math.round(W*dpr)||this.cv.height!==Math.round(H*dpr)){this.cv.width=Math.round(W*dpr);this.cv.height=Math.round(H*dpr);this.cv.style.width=W+'px';this.cv.style.height=H+'px';}
+    const g=this.cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+    const P={l:d.lpad??50,r:d.rpad??(d.directLabels===false?14:86),t:14,b:26};
+    let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;
+    d.series.forEach(s=>s.pts.forEach(p=>{if(p[0]<xmin)xmin=p[0];if(p[0]>xmax)xmax=p[0];if(p[1]<ymin)ymin=p[1];if(p[1]>ymax)ymax=p[1];}));
+    if(d.band){ymin=Math.min(ymin,d.band[0]);ymax=Math.max(ymax,d.band[1]);}
+    (d.hlines||[]).forEach(h=>{ymin=Math.min(ymin,h.y);ymax=Math.max(ymax,h.y);});
+    if(d.xmin!=null)xmin=d.xmin;if(d.xmax!=null)xmax=d.xmax;if(d.ymin!=null)ymin=d.ymin;if(d.ymax!=null)ymax=d.ymax;
+    if(!(ymax>ymin)){ymax=ymin+1;}
+    if(d.ymin==null||d.ymax==null){const pad=(ymax-ymin)*0.08;if(d.ymin==null)ymin-=pad;if(d.ymax==null)ymax+=pad;}
+    const ys=niceStep(ymax-ymin,4);if(d.ymin==null)ymin=Math.floor(ymin/ys)*ys;if(d.ymax==null)ymax=Math.ceil(ymax/ys)*ys;
+    const X=x=>P.l+(x-xmin)/(xmax-xmin||1)*(W-P.l-P.r), Y=y=>P.t+(1-(y-ymin)/(ymax-ymin))*(H-P.t-P.b);
+    const yfmt=d.yfmt||(v=>fmt(v,ys<1?(ys<0.1?2:1):0)), xfmt=d.xfmt||(v=>fmt(v,1));
+    g.font='11px '+getComputedStyle(document.body).fontFamily;g.textBaseline='middle';
+    // grid
+    g.strokeStyle=C.grid;g.lineWidth=1;g.fillStyle=C.ink3;g.textAlign='right';
+    for(let v=ymin;v<=ymax+ys*1e-6;v+=ys){const y=Math.round(Y(v))+.5;g.beginPath();g.moveTo(P.l,y);g.lineTo(W-P.r,y);g.stroke();g.fillText(yfmt(v),P.l-7,y);}
+    // x ticks
+    g.textAlign='center';g.textBaseline='top';
+    let xt=d.xticks?d.xticks(xmin,xmax):null;
+    if(!xt){const st=niceStep(xmax-xmin,6);xt=[];for(let v=Math.ceil(xmin/st)*st;v<=xmax+1e-9;v+=st)xt.push(v);}
+    xt.forEach(v=>{const x=X(v);g.fillText((d.xtickfmt||xfmt)(v),x,H-P.b+7);g.strokeStyle=C.axis;g.beginPath();g.moveTo(Math.round(x)+.5,H-P.b);g.lineTo(Math.round(x)+.5,H-P.b+4);g.stroke();});
+    g.strokeStyle=C.axis;g.beginPath();g.moveTo(P.l,H-P.b+.5);g.lineTo(W-P.r,H-P.b+.5);g.stroke();
+    if(d.yLabel){g.save();g.fillStyle=C.ink3;g.textAlign='left';g.textBaseline='top';g.fillText(d.yLabel,4,0);g.restore();}
+    // band
+    if(d.band){const y1=Y(d.band[1]),y0=Y(d.band[0]);g.fillStyle='rgba(10,172,35,.09)';g.fillRect(P.l,y1,W-P.l-P.r,y0-y1);
+      g.setLineDash([4,4]);g.strokeStyle='rgba(10,172,35,.55)';g.beginPath();g.moveTo(P.l,y1);g.lineTo(W-P.r,y1);g.moveTo(P.l,y0);g.lineTo(W-P.r,y0);g.stroke();g.setLineDash([]);
+      g.fillStyle='#53c556';g.textAlign='right';g.textBaseline='top';g.fillText(d.bandLabel||'控制區間',W-P.r-6,y1+3);}
+    (d.hlines||[]).forEach(h=>{const y=Y(h.y);g.setLineDash([5,4]);g.strokeStyle=h.color||C.ink3;g.beginPath();g.moveTo(P.l,y);g.lineTo(W-P.r,y);g.stroke();g.setLineDash([]);
+      if(h.label){g.fillStyle=C.ink2;g.textAlign='left';g.textBaseline='bottom';g.fillText(h.label,P.l+6,y-3);}});
+    (d.vlines||[]).forEach(v=>{const x=X(v.x);g.setLineDash([4,4]);g.strokeStyle=v.color||C.ink3;g.lineWidth=1.3;g.beginPath();g.moveTo(x,P.t);g.lineTo(x,H-P.b);g.stroke();g.setLineDash([]);g.lineWidth=1;
+      if(v.label){g.fillStyle=C.ink;g.textAlign=x>W-P.r-60?'right':'left';g.textBaseline='top';g.fillText(v.label,x+(g.textAlign==='right'?-5:5),P.t+(v.row||0)*14);}});
+    if(d.fillUnder){const s=d.series[0];g.beginPath();s.pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.lineTo(X(s.pts[s.pts.length-1][0]),Y(Math.max(ymin,0)));g.lineTo(X(s.pts[0][0]),Y(Math.max(ymin,0)));g.closePath();g.fillStyle=d.fillUnder;g.fill();}
+    // series
+    d.series.forEach(s=>{
+      if(s.type==='scatter'){s.pts.forEach(p=>{g.beginPath();g.arc(X(p[0]),Y(p[1]),4.5,0,7);g.fillStyle=s.color;g.fill();g.lineWidth=2;g.strokeStyle=C.surface;g.stroke();});return;}
+      g.beginPath();g.lineWidth=s.width||2;g.strokeStyle=s.color;g.lineJoin='round';g.lineCap='round';if(s.dash)g.setLineDash(s.dash);
+      s.pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.stroke();g.setLineDash([]);});
+    (d.markers||[]).forEach(m=>{g.beginPath();g.arc(X(m.x),Y(m.y),5.5,0,7);g.fillStyle=m.color;g.fill();g.lineWidth=2;g.strokeStyle=C.surface;g.stroke();
+      if(m.label){g.fillStyle=C.ink;g.textAlign='left';g.textBaseline='bottom';g.fillText(m.label,X(m.x)+8,Y(m.y)-4);}});
+    // direct labels
+    if(d.directLabels!==false){const labs=d.series.filter(s=>s.type!=='scatter'&&s.pts.length&&s.name).map(s=>({s,y:Y(s.pts[s.pts.length-1][1]),x:X(s.pts[s.pts.length-1][0])}));
+      labs.sort((a,b)=>a.y-b.y);for(let i=1;i<labs.length;i++)if(labs[i].y-labs[i-1].y<14)labs[i].y=labs[i-1].y+14;
+      g.textAlign='left';g.textBaseline='middle';labs.forEach(l=>{g.fillStyle=l.s.color;g.fillRect(l.x+6,l.y-1.5,8,3);g.fillStyle=C.ink2;g.fillText(l.s.name,l.x+18,l.y);});}
+    // hover
+    if(this.hx!=null&&this.hx>=P.l&&this.hx<=W-P.r){
+      const scat=d.series.find(s=>s.type==='scatter');
+      if(scat){let best=null,bd=196;scat.pts.forEach((p,i)=>{const dx=X(p[0])-this.hx,dy=Y(p[1])-this.hy,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;best=i;}});
+        if(best!=null){const p=scat.pts[best];g.beginPath();g.arc(X(p[0]),Y(p[1]),7,0,7);g.strokeStyle=C.ink;g.lineWidth=2;g.stroke();
+          this.showTip(X(p[0]),Y(p[1]),W,(d.scatterTip||(()=>''))(p,best));}else this.tip.style.opacity=0;}
+      else{const xv=xmin+(this.hx-P.l)/(W-P.l-P.r)*(xmax-xmin);const rows=[];let xs=null;
+        d.series.forEach(s=>{if(!s.pts.length||s.noTip)return;let lo=0,hi=s.pts.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(s.pts[m][0]<xv)lo=m;else hi=m;}
+          const p=Math.abs(s.pts[lo][0]-xv)<Math.abs(s.pts[hi][0]-xv)?s.pts[lo]:s.pts[hi];if(xs==null)xs=p[0];rows.push({s,p});});
+        if(xs!=null){const x=X(xs);g.strokeStyle='rgba(230,238,248,.35)';g.lineWidth=1;g.beginPath();g.moveTo(x,P.t);g.lineTo(x,H-P.b);g.stroke();
+          rows.forEach(r=>{g.beginPath();g.arc(X(r.p[0]),Y(r.p[1]),4.5,0,7);g.fillStyle=r.s.color;g.fill();g.lineWidth=2;g.strokeStyle=C.surface;g.stroke();});
+          const tf=d.tipfmt||yfmt;
+          this.showTip(x,Math.min(...rows.map(r=>Y(r.p[1]))),W,`<div class="tt-h">${xfmt(xs)}</div>`+rows.map(r=>`<div class="tt-r"><i style="background:${r.s.color}"></i>${r.s.name}<b>${tf(r.p[1],r.s)}${d.unit?' '+d.unit:''}</b></div>`).join('')+(d.tipExtra?d.tipExtra(xs):''));}}
+    }
+  }
+  showTip(x,y,W,html){const t=this.tip;t.innerHTML=html;t.style.opacity=1;const tw=t.offsetWidth,th=t.offsetHeight;let left=x+14;if(left+tw>W)left=x-tw-14;t.style.left=Math.max(0,left)+'px';t.style.top=clamp(y-th/2,0,this.el.clientHeight-th)+'px';}
+}
+function legend(el,items){el.innerHTML=items.map(i=>`<span><i style="background:${i.c}"></i>${i.n}</span>`).join('');}
+const timeTicks=(a,b)=>{const span=b-a,st=[1,2,3,6,12,24].find(s=>span/s<=8)||24,o=[];for(let v=Math.ceil(a/st)*st;v<=b;v+=st)o.push(v);return o;};
+const timeTickFmt=v=>{const h=((Math.round(v)%24)+24)%24;return h===0?`D${Math.round(v)/24+1|0}`:`${String(h).padStart(2,'0')}:00`;};
+
+/* ================= Status helpers ================= */
+function lsiStatus(v,lo=CFG.lsiLo,hi=CFG.lsiHi){
+  if(v<lo)return{c:'serious',i:'▼',t:'腐蝕傾向'};
+  if(v>hi+0.05)return{c:'crit',i:'▲',t:'結垢風險'};
+  if(v<hi-0.45)return{c:'info',i:'◆',t:'安全但保守（排水偏多）'};
+  return{c:'good',i:'●',t:'安全操作區間'};}
+function orpStatus(v){
+  if(v<CFG.orpLo-40)return{c:'crit',i:'▲',t:'殺菌力不足・生物滋生風險'};
+  if(v<CFG.orpLo-5)return{c:'warn',i:'▼',t:'偏低'};
+  if(v>CFG.orpHi+50)return{c:'serious',i:'▲',t:'過量投藥'};
+  return{c:'good',i:'●',t:'穩定於控制區間'};}
+const badge=s=>`<span class="status st-${s.c}">${s.i} ${s.t}</span>`;
+
+/* ================= Tabs & global controls ================= */
+function showPage(p){S.page=p;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));$$('section.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+p));
+  window.scrollTo({top:0,behavior:'smooth'});requestAnimationFrame(()=>{renderAll(true);});}
+$$('#tabs button').forEach(b=>b.onclick=()=>showPage(b.dataset.p));
+$$('.stage').forEach(b=>b.onclick=()=>showPage(b.dataset.go));
+$$('.seg.mode button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;$$('.seg.mode button').forEach(x=>x.classList.toggle('on',x===b));
+  const nm=S.mode==='ai'?'AI 智慧控制':'傳統操作',col=S.mode==='ai'?'var(--ai)':'var(--trad)';
+  ['#modeName','#monMode'].forEach(s=>{$(s).textContent=nm;$(s).style.color=col;});$('#nowMode').textContent=nm;renderAll(true);});
+$$('.seg.speed button').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.speed;$$('.seg.speed button').forEach(x=>x.classList.toggle('on',x===b));});
+$('#pause').onclick=()=>{S.paused=!S.paused;$('#pause').textContent=S.paused?'▶':'❚❚';};
+// global tooltip for svg
+const gtip=$('#gtip');
+document.addEventListener('mousemove',e=>{const h=e.target.closest&&e.target.closest('[data-tip]');if(h){gtip.innerHTML=h.dataset.tip;gtip.style.opacity=1;
+  let x=e.clientX+16,y=e.clientY+14;if(x+gtip.offsetWidth>innerWidth-8)x=e.clientX-gtip.offsetWidth-14;if(y+gtip.offsetHeight>innerHeight-8)y=e.clientY-gtip.offsetHeight-10;gtip.style.left=x+'px';gtip.style.top=y+'px';}else gtip.style.opacity=0;});
+
+/* ================= Overview ================= */
+(function buildTower(){
+  const dg=$('#drops');let h='';for(let i=0;i<14;i++){const x=278+i*15;h+=`<line class="drop" x1="${x}" y1="${118+(i%3)*6}" x2="${x}" y2="${126+(i%3)*6}" style="animation-delay:${(i*0.137)%1.1}s"/>`;}dg.innerHTML=h;
+  const sens=[['pH','pH','pH 感測器：LSI 計算必要參數，也影響殺菌劑效力'],['EC','EC','導電度感測器：濃縮倍率依據，並經虛擬感測推估硬度、鹼度、TDS'],['ORP','ORP','氧化還原電位：判斷循環水殺菌能力，決定加藥時機'],['T','水溫','水溫：影響 pHs／LSI 與殺菌劑消耗速率'],['FC','餘氯','自由餘氯：加藥上限保護，避免過量投藥']];
+  let r='';sens.forEach((s,i)=>{const x=596+i*44;r+=`<g class="hot" data-tip="<b>${s[1]}</b><br>${s[2]}"><circle cx="${x}" cy="404" r="17" fill="#0d1628" stroke="#38bdf8" stroke-width="1.3"/><text x="${x}" y="408" text-anchor="middle" fill="#9fb1ca" font-size="10.5" font-weight="700">${s[0]}</text></g><text x="${x}" y="440" text-anchor="middle" fill="#e6eef8" font-size="11" class="mono" id="rk-${s[0]}">—</text>`;});
+  $('#rack').innerHTML=r;
+})();
+function setFlow(id,v,k){const el=$(id);if(v<0.03){el.style.animationPlayState='paused';el.style.opacity=.18;}else{el.style.animationPlayState='running';el.style.opacity=1;el.style.animationDuration=clamp(k/v,0.25,6)+'s';}}
+function stats(sim){const h=sim.hist;let M=0,B=0,Cl=0,inb=0,coc=0;h.forEach(r=>{M+=r.M/12;B+=r.B/12;Cl+=r.dose*CFG.V/12/1000;coc+=r.coc;if(r.orp>=CFG.orpLo-10&&r.orp<=CFG.orpHi+40)inb++;});
+  let mn=1e9,mx=-1e9;h.forEach(r=>{mn=Math.min(mn,r.orp);mx=Math.max(mx,r.orp);});return{M,B,Cl,inb:inb/h.length,coc:coc/h.length,orpMin:mn,orpMax:mx};}
+function renderOverview(){
+  const s=sims[S.mode],c=s.cur;
+  $('#tw-air-in').textContent=`${c.Tdb.toFixed(1)}°C ${c.RH.toFixed(0)}%`;$('#tw-air-out').textContent=`${c.Tout.toFixed(1)}°C ${c.RHout.toFixed(0)}%`;
+  $('#tw-evap').textContent=c.E.toFixed(2);$('#tw-mk').textContent=c.M.toFixed(2);$('#tw-bd').textContent=c.B.toFixed(2);
+  $('#tw-ctl').textContent=S.mode==='ai'?`AI：COC 設定 ${c.cocSp.toFixed(2)}`:`手動：EC 固定 ${CFG.tradLo}–${CFG.tradHi}`;
+  $('#tw-ctl').setAttribute('fill',S.mode==='ai'?'#22d3ee':'#f4a27a');
+  $('#tw-lsi').textContent=`LSI ${c.lsi.toFixed(2)}`;
+  $('#rk-pH').textContent=c.pH.toFixed(2);$('#rk-EC').textContent=fmt(c.EC);$('#rk-ORP').textContent=c.orp.toFixed(0);$('#rk-T').textContent=c.Tw.toFixed(1);$('#rk-FC').textContent=c.FC.toFixed(2);
+  $('#tw-valve').setAttribute('fill',c.B>0.05?'rgba(210,142,5,.55)':'#0b1a2e');
+  $('#tw-pump').setAttribute('fill',c.dose>0?'rgba(0,168,136,.6)':'#0b1a2e');
+  $('#tw-dose-txt').textContent=c.dose>0?(S.mode==='ai'?'加藥泵運轉中':'氯錠溶解中'):'加藥 待機';
+  setFlow('#f-mk',c.M,2.4);setFlow('#f-bd',c.B,2.4);setFlow('#f-dose',c.dose,0.5);setFlow('#f-hot',1,0.8);setFlow('#f-cold',1,0.8);
+  // basin tint by ORP (green = bio risk)
+  const risk=clamp((CFG.orpLo-c.orp)/120,0,1);$('#w1').setAttribute('stop-color',`rgb(${30-10*risk|0},${111+40*risk|0},${184-120*risk|0})`);
+  const st=[stats(sims.trad),stats(sims.ai)],[a,b]=st;
+  const k=[
+    {lb:'補水量',v:(1-b.M/a.M)*100,u:'%',dir:'↓',cmp:`<span class="t">${fmt(a.M,0)}</span> → <span class="a">${fmt(b.M,0)}</span> m³`},
+    {lb:'排污量',v:(1-b.B/a.B)*100,u:'%',dir:'↓',cmp:`<span class="t">${fmt(a.B,0)}</span> → <span class="a">${fmt(b.B,0)}</span> m³`},
+    {lb:'殺菌劑用量',v:(1-b.Cl/a.Cl)*100,u:'%',dir:'↓',cmp:`<span class="t">${fmt(a.Cl,2)}</span> → <span class="a">${fmt(b.Cl,2)}</span> kg（有效氯）`},
+    {lb:'ORP 區間達成率',v:b.inb*100,u:'%',dir:'',cmp:`傳統 <span class="t">${fmt(a.inb*100,0)}%</span> → AI <span class="a">${fmt(b.inb*100,0)}%</span>`},
+    {lb:'平均濃縮倍率',v:b.coc,u:'倍',dir:'',d:2,cmp:`傳統 <span class="t">${fmt(a.coc,2)}</span> → AI <span class="a">${fmt(b.coc,2)}</span>`},
+    {lb:'ORP 擺盪幅度',v:(b.orpMax-b.orpMin),u:'mV',dir:'',d:0,cmp:`傳統 <span class="t">${fmt(a.orpMax-a.orpMin,0)}</span> → AI <span class="a">${fmt(b.orpMax-b.orpMin,0)}</span> mV`}];
+  $('#kpis').innerHTML=k.map(x=>`<div class="kpi" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px"><div class="lb">${x.lb}</div><div class="v num">${x.dir?`<span class="up">${x.dir}</span>`:''}${fmt(x.v,x.d??1)}<small>${x.u}</small></div><div class="cmp">${x.cmp}</div></div>`).join('');
+  $('#nowLsi').textContent=c.lsi.toFixed(2);$('#nowLsiSt').innerHTML=badge(lsiStatus(c.lsi));
+  $('#nowOrp').innerHTML=`${c.orp.toFixed(0)} <small style="font-size:13px;color:var(--ink2)">mV</small>`;$('#nowOrpSt').innerHTML=badge(orpStatus(c.orp));
+}
+
+/* ================= Monitor ================= */
+const METRICS=[
+  {k:'pH',lb:'pH 值',u:'',d:2},
+  {k:'EC',lb:'導電度 EC',u:'μS/cm',d:0,note:'傳統：EC 在固定設定值 1,000–1,100 μS/cm 間鋸齒擺盪；AI：依 LSI 推得的動態設定值（虛線）連續控制，濃縮倍率更高。'},
+  {k:'Tw',lb:'循環水溫',u:'°C',d:1},
+  {k:'orp',lb:'ORP',u:'mV',d:0,band:()=>[CFG.orpLo,CFG.orpHi],note:'傳統：每日人工投藥後 ORP 衝高、隨後長時間低於下限；AI：低於下限才少量加藥，穩定維持在控制區間。'},
+  {k:'FC',lb:'自由餘氯',u:'mg/L',d:2,hl:()=>[{y:CFG.fcMax,label:'AI 餘氯上限 1.0 mg/L',color:C.warn}]},
+  {k:'M',lb:'補水量',u:'m³/h',d:2,note:'濃縮倍率提高後，同樣蒸發量下所需補水量明顯下降。'},
+  {k:'B',lb:'排污量',u:'m³/h',d:2,note:'傳統為開／關式大量排污；AI 依水質需求連續小量排污，總排污量大幅減少。'},
+  {k:'lsi',lb:'LSI（虛擬感測）',u:'',d:2,band:()=>[CFG.lsiLo,sims.ai.lsiHi],note:'兩種模式皆維持在 LSI 容許區間內；傳統遠低於上限代表「過度保守、多排水」，AI 則貼近上限安全操作。',src:'MODEL'},
+  {k:'coc',lb:'濃縮倍率 COC',u:'倍',d:2,src:'CALC'},
+  {k:'E',lb:'蒸發量（推估）',u:'m³/h',d:2,shared:true,src:'MODEL',note:'由空氣進出口含濕量差 × 風量推估，兩種模式相同（天候與熱負荷相同）。'},
+];
+const tileCanv={};
+(function buildTiles(){$('#tiles').innerHTML=METRICS.map(m=>`<div class="tile${m.k===S.metric?' on':''}" data-k="${m.k}"><div class="lb"><span>${m.lb}</span><span class="src">${m.src||'SENSOR'}</span></div><div class="v num" id="tv-${m.k}">—</div><canvas id="tc-${m.k}"></canvas></div>`).join('');
+  $$('.tile').forEach(t=>t.onclick=()=>{S.metric=t.dataset.k;$$('.tile').forEach(x=>x.classList.toggle('on',x===t));renderMonitor(true);});
+  $$('#rangeSeg button').forEach(b=>b.onclick=()=>{S.range=+b.dataset.h;$$('#rangeSeg button').forEach(x=>x.classList.toggle('on',x===b));renderMonitor(true);});})();
+const mainChart=new Chart($('#mainChart'));
+function spark(cv,vals,color){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  let mn=Math.min(...vals),mx=Math.max(...vals);if(mx-mn<1e-9){mx+=1;mn-=1;}g.beginPath();vals.forEach((v,i)=>{const x=i/(vals.length-1)*(W-2)+1,y=H-2-(v-mn)/(mx-mn)*(H-4);i?g.lineTo(x,y):g.moveTo(x,y);});g.strokeStyle=color;g.lineWidth=1.5;g.stroke();}
+function renderMonitor(){
+  const s=sims[S.mode],c=s.cur,col=S.mode==='ai'?C.ai:C.trad;
+  METRICS.forEach(m=>{$('#tv-'+m.k).innerHTML=`${fmt(c[m.k],m.d)}<small>${m.u}</small>`;spark($('#tc-'+m.k),s.hist.slice(-144).filter((_,i)=>i%2===0).map(r=>r[m.k]),m.shared?C.s1:col);});
+  const m=METRICS.find(x=>x.k===S.metric),n=S.range*12;
+  const pts=k=>sims[k].hist.slice(-n).map(r=>[r.t,r[m.k]]);
+  let series;
+  if(m.shared)series=[{name:'蒸發量',color:C.s1,pts:pts('ai')}];
+  else{series=[{name:'傳統',color:C.trad,pts:pts('trad')},{name:'AI',color:C.ai,pts:pts('ai')}];
+    if(m.k==='EC')series.push({name:'AI 設定值',color:'rgba(94,234,212,.55)',dash:[5,5],width:1.3,pts:sims.ai.hist.slice(-n).map(r=>[r.t,r.ecSp])});}
+  legend($('#mainLeg'),series.map(s=>({n:s.name,c:s.color})));
+  $('#mainTitle').innerHTML=`<span class="tag">TREND</span>${m.lb}${m.u?'（'+m.u+'）':''}：傳統 vs AI`;
+  $('#mainNote').textContent=m.note||'';
+  mainChart.set({series,band:m.band?m.band():null,bandLabel:m.k==='lsi'?'LSI 容許區間':'ORP 控制區間',hlines:m.hl?m.hl():[],unit:m.u,xfmt:tfmt,xticks:timeTicks,xtickfmt:timeTickFmt,
+    tipfmt:v=>fmt(v,m.d)});
+  // control state
+  const a=sims.ai.cur,t=sims.trad.cur;
+  $('#ctlstate').innerHTML=S.mode==='ai'?
+    `<div class="c"><div class="lb">EC 動態設定值</div><div class="v num">${fmt(a.ecSp)} <small style="font-size:11px;color:var(--ink2)">μS/cm</small></div></div><div class="c"><div class="lb">COC 目標</div><div class="v num">${a.cocSp.toFixed(2)}</div></div>
+     <div class="c"><div class="lb">排污閥</div><div class="v">${a.B>0.05?`<span style="color:var(--s4)">調節 ${a.B.toFixed(2)} m³/h</span>`:'關閉'}</div></div><div class="c"><div class="lb">加藥泵</div><div class="v">${a.pump?'<span style="color:var(--ai)" class="blink">● 運轉中</span>':'待機'}</div></div>`:
+    `<div class="c"><div class="lb">EC 固定設定值</div><div class="v num">${CFG.tradLo}–${CFG.tradHi}</div></div><div class="c"><div class="lb">COC（實際）</div><div class="v num">${t.coc.toFixed(2)}</div></div>
+     <div class="c"><div class="lb">排污閥</div><div class="v">${t.B>0?`<span style="color:var(--s4)">全開 ${t.B.toFixed(0)} m³/h</span>`:'關閉'}</div></div><div class="c"><div class="lb">加藥方式</div><div class="v">${t.dose>0?'<span style="color:var(--warn)">氯錠溶解中</span>':'每日 09:00 人工'}</div></div>`;
+  $('#log').innerHTML=s.events.slice().reverse().map(e=>`<div class="${e.lvl}"><time>${tfmt(e.t)}</time>${e.msg}</div>`).join('')||'<div>尚無事件</div>';
+}
+
+/* ================= Prediction ================= */
+const samples=[];(function genSamples(){for(let i=0;i<20;i++){const coc=2.3+R()*3.6,ec=coc*350*(1+0.03*gauss());
+  samples.push({i:i+1,day:i*3+1,ec,ca:ec*CFG.CaPerEC*(1+0.055*gauss()),alk:ec*CFG.AlkPerEC*(1-0.02*(coc-3))*(1+0.05*gauss()),tds:ec*CFG.TDSPerEC*(1+0.03*gauss())});}})();
+function linfit(xs,ys){const n=xs.length,mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2;syy+=(ys[i]-my)**2;}
+  const b=sxy/sxx,a=my-b*mx;return{a,b,r2:sxy*sxy/(sxx*syy)};}
+const FIT={};['ca','alk','tds'].forEach(k=>FIT[k]=linfit(samples.map(s=>s.ec),samples.map(s=>s[k])));
+const FITLB={ca:['鈣硬度','mg/L as CaCO₃'],alk:['總鹼度','mg/L as CaCO₃'],tds:['TDS','mg/L']};
+let fitKey='ca';const fitChart=new Chart($('#fitChart'));
+$$('#fitSeg button').forEach(b=>b.onclick=()=>{fitKey=b.dataset.k;$$('#fitSeg button').forEach(x=>x.classList.toggle('on',x===b));renderFit();});
+function renderFit(){const f=FIT[fitKey],[lb,u]=FITLB[fitKey];
+  const series=[{name:'',type:'scatter',color:C.s1,pts:samples.map(s=>[s.ec,s[fitKey]])},{name:'回歸模型',color:C.s4,pts:[[700,f.a+f.b*700],[2200,f.a+f.b*2200]]}];
+  legend($('#fitLeg'),[{n:'場域採樣點',c:C.s1},{n:'回歸模型',c:C.s4}]);
+  fitChart.set({series,xmin:700,xmax:2200,yLabel:`${lb}（${u}）`,xfmt:v=>fmt(v)+' μS/cm',xtickfmt:v=>fmt(v),rpad:80,
+    scatterTip:(p,i)=>`<div class="tt-h">樣本 #${samples[i].i}・第 ${samples[i].day} 天</div><div class="tt-r">EC<b>${fmt(p[0])} μS/cm</b></div><div class="tt-r">${lb}<b>${fmt(p[1])} ${u}</b></div><div class="tt-r">模型預測<b>${fmt(f.a+f.b*p[0])}</b></div>`});
+  $('#fitEq').innerHTML=`模型：${lb} = ${f.a.toFixed(1)} + ${f.b.toFixed(4)} × EC　｜　R² = <b>${f.r2.toFixed(3)}</b>　（採樣點為示意資料；實際模型以兩個月場域採樣建立，並可擴充水溫、補充水質等變數）`;}
+function gaugeSVG(v,lo,hi){const min=-1,max=3,ang=x=>Math.PI*(1-(clamp(x,min,max)-min)/(max-min)),cx=120,cy=118,r=92;
+  const arc=(a0,a1,col)=>{const p0=[cx+r*Math.cos(ang(a0)),cy-r*Math.sin(ang(a0))],p1=[cx+r*Math.cos(ang(a1)),cy-r*Math.sin(ang(a1))];return `<path d="M${p0[0]} ${p0[1]} A${r} ${r} 0 0 1 ${p1[0]} ${p1[1]}" stroke="${col}" stroke-width="14" fill="none"/>`;};
+  const a=ang(v),st=lsiStatus(v,lo,hi),col={good:C.good,info:'#7aa7d9',serious:C.serious,crit:C.crit}[st.c];
+  return arc(min,lo,'rgba(241,138,89,.75)')+arc(lo,hi,'rgba(10,172,35,.8)')+arc(hi,max,'rgba(220,60,61,.75)')+
+    [-1,0,1,2,3].map(t=>{const q=ang(t);return `<text x="${cx+(r+14)*Math.cos(q)}" y="${cy-(r+14)*Math.sin(q)+4}" text-anchor="middle" fill="#647896" font-size="10">${t}</text>`;}).join('')+
+    `<line x1="${cx}" y1="${cy}" x2="${cx+(r-20)*Math.cos(a)}" y2="${cy-(r-20)*Math.sin(a)}" stroke="#e6eef8" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="#e6eef8"/>
+    <text x="${cx}" y="${cy-30}" text-anchor="middle" fill="#e6eef8" font-size="26" font-weight="700">${v.toFixed(2)}</text>
+    <text x="${cx}" y="${cy+26}" text-anchor="middle" fill="${col}" font-size="12.5">${st.i} ${st.t}</text>
+    <text x="28" y="146" fill="#f18a59" font-size="10">腐蝕</text><text x="212" y="146" text-anchor="end" fill="#dc3c3d" font-size="10">結垢</text>`;}
+function renderVS(){const ec=+$('#iEC').value,T=+$('#iT').value,pH=+$('#iPH').value;
+  $('#vEC').textContent=fmt(ec)+' μS/cm';$('#vT').textContent=T.toFixed(1)+' °C';$('#vPH').textContent=pH.toFixed(2);
+  const ca=FIT.ca.a+FIT.ca.b*ec,alk=FIT.alk.a+FIT.alk.b*ec,tds=FIT.tds.a+FIT.tds.b*ec,L=lsiFrom(tds,ca,alk,T,pH);
+  $('#oCa').innerHTML=`${fmt(ca)}<small>mg/L</small>`;$('#oAlk').innerHTML=`${fmt(alk)}<small>mg/L</small>`;$('#oTDS').innerHTML=`${fmt(tds)}<small>mg/L</small>`;
+  $('#fA').textContent=L.A.toFixed(3);$('#fB').textContent=L.B.toFixed(3);$('#fC').textContent=L.C.toFixed(3);$('#fD').textContent=L.D.toFixed(3);$('#fPHS').textContent=L.pHs.toFixed(2);$('#oLsiF').textContent=L.lsi.toFixed(2);
+  $('#gauge').innerHTML=gaugeSVG(L.lsi,CFG.lsiLo,sims.ai.lsiHi);}
+['#iEC','#iT','#iPH'].forEach(s=>$(s).addEventListener('input',renderVS));
+$('#useLive').onclick=()=>{const c=sims[S.mode].cur;$('#iEC').value=Math.round(c.EC/10)*10;$('#iT').value=Math.round(c.Tw*2)/2;$('#iPH').value=c.pH.toFixed(2);renderVS();};
+const psat=T=>0.61094*Math.exp(17.625*T/(T+243.04));const wOf=(T,RH)=>{const pv=RH/100*psat(T);return 0.622*pv/(101.325-pv);};
+function renderEvap(){const Ti=+$('#iTi').value,Ri=+$('#iRi').value,To=+$('#iTo').value,Ro=+$('#iRo').value,Af=+$('#iAf').value;
+  $('#vTi').textContent=Ti.toFixed(1)+' °C';$('#vRi').textContent=Ri+' %';$('#vTo').textContent=To.toFixed(1)+' °C';$('#vRo').textContent=Ro+' %';$('#vAf').textContent=fmt(Af)+' m³/h';
+  const wi=wOf(Ti,Ri),wo=wOf(To,Ro),dw=Math.max(0,wo-wi),E=1.16*Af*dw/1000;
+  $('#oWi').textContent=(wi*1000).toFixed(1)+' g/kg';$('#oWo').textContent=(wo*1000).toFixed(1)+' g/kg';const mx=Math.max(wi,wo,0.04);$('#bWi').style.width=wi/mx*100+'%';$('#bWo').style.width=wo/mx*100+'%';
+  $('#oE').innerHTML=`${E.toFixed(2)}<small>m³/h</small>`;$('#oEd').innerHTML=`${fmt(E*24,1)}<small>m³/日</small>`;$('#oDw').innerHTML=`${(dw*1000).toFixed(1)}<small>g/kg</small>`;}
+['#iTi','#iRi','#iTo','#iRo','#iAf'].forEach(s=>$(s).addEventListener('input',renderEvap));
+const orpCurve=new Chart($('#orpCurve'));
+function renderOrpCurve(){const fc=+$('#iFC').value,pH=+$('#iPH2').value;$('#vFC').textContent=fc.toFixed(2)+' mg/L';$('#vPH2').textContent=pH.toFixed(2);
+  const mk=p=>{const a=[];for(let x=0;x<=3.001;x+=0.05)a.push([x,orpCalc(x,p)]);return a;};
+  const series=[{name:`pH ${pH.toFixed(2)}`,color:C.ai,pts:mk(pH)},{name:'pH 7.80',color:C.s1,pts:mk(7.8),dash:[5,4],width:1.5}];
+  legend($('#orpLeg'),series.map(s=>({n:s.name,c:s.color})));
+  const v=orpCalc(fc,pH);orpCurve.set({series,band:[CFG.orpLo,CFG.orpHi],bandLabel:'ORP 控制區間',markers:[{x:fc,y:v,color:C.ink}],xmin:0,xmax:3,ymin:300,ymax:700,unit:'mV',
+    xfmt:x=>'餘氯 '+x.toFixed(2)+' mg/L',xtickfmt:x=>x.toFixed(1),tipfmt:v=>fmt(v),yLabel:'ORP（mV）'});
+  $('#oORP').textContent=v.toFixed(0);$('#oOrpSt').innerHTML=badge(orpStatus(v));}
+['#iFC','#iPH2'].forEach(s=>$(s).addEventListener('input',renderOrpCurve));
+
+/* ================= Decision ================= */
+const lsiChart=new Chart($('#lsiChart')),wChart=new Chart($('#wChart')),orpCmp=new Chart($('#orpCmp'));
+function renderDecision(){
+  const hi=+$('#iLhi').value;let lo=+$('#iLlo').value;if(lo>hi-0.2){lo=hi-0.2;$('#iLlo').value=lo;}
+  const mec=+$('#iMec').value,mca=+$('#iMca').value,malk=+$('#iMalk').value,T=+$('#iDT').value,E=+$('#iDE').value,ct=+$('#iDC').value;
+  $('#vLhi').textContent=hi.toFixed(2);$('#vLlo').textContent=lo.toFixed(2);$('#vMec').textContent=mec+' μS/cm';$('#vMca').textContent=mca+' mg/L';$('#vMalk').textContent=malk+' mg/L';
+  $('#vDT').textContent=T.toFixed(1)+' °C';$('#vDE').textContent=E.toFixed(1)+' m³/h';$('#vDC').textContent=ct.toFixed(1)+' 倍';
+  if(sims.ai.lsiHi!==hi){sims.ai.lsiHi=hi;}
+  CFG.lsiLo=lo;
+  const L=coc=>lsiFrom(coc*mec*0.65,coc*mca,coc*malk,T,pHfromCOC(coc)).lsi;
+  const cmax=Math.min(8,solveCOCgen(L,hi-0.05)),cmin=Math.min(cmax,Math.max(1.2,solveCOCgen(L,lo)));
+  const D=0.0;const Mf=c=>E*c/(c-1),Bf=c=>E/(c-1);
+  $('#dCoc').innerHTML=`${cmax.toFixed(2)}<small>倍</small>`;
+  $('#dEc').innerHTML=`${fmt(cmin*mec)}–${fmt(cmax*mec)}<small>μS/cm</small>`;
+  $('#dM').innerHTML=`${Mf(cmax).toFixed(2)} / <span style="color:#f4a27a">${Mf(ct).toFixed(2)}</span><small>m³/h</small><div class="hint">↓ ${fmt((1-Mf(cmax)/Mf(ct))*100,1)}%</div>`;
+  $('#dB').innerHTML=`${Bf(cmax).toFixed(2)} / <span style="color:#f4a27a">${Bf(ct).toFixed(2)}</span><small>m³/h</small><div class="hint">↓ ${fmt((1-Bf(cmax)/Bf(ct))*100,1)}%</div>`;
+  const xs=[];for(let c=1.5;c<=8.001;c+=0.05)xs.push(c);
+  legend($('#lsiLeg'),[{n:'LSI 預測',c:C.s1},{n:'傳統 COC',c:C.trad},{n:'AI 建議 COC',c:C.ai}]);
+  lsiChart.set({series:[{name:'LSI',color:C.s1,pts:xs.map(c=>[c,L(c)])}],band:[lo,hi],bandLabel:'LSI 容許區間',xmin:1.5,xmax:8,
+    vlines:[{x:ct,color:C.trad,label:`傳統 ${ct.toFixed(1)}`},{x:cmax,color:C.ai,label:`AI ${cmax.toFixed(2)}`,row:1}],markers:[{x:ct,y:L(ct),color:C.trad},{x:cmax,y:L(cmax),color:C.ai}],
+    xfmt:c=>'COC '+c.toFixed(2),xtickfmt:c=>c.toFixed(0)+'倍',tipfmt:v=>v.toFixed(2),rpad:46,directLabels:false});
+  legend($('#wLeg'),[{n:'補水量 M',c:C.s1},{n:'排污量 B',c:C.s4}]);
+  wChart.set({series:[{name:'補水 M',color:C.s1,pts:xs.map(c=>[c,Mf(c)])},{name:'排污 B',color:C.s4,pts:xs.map(c=>[c,Bf(c)])}],xmin:1.5,xmax:8,ymin:0,
+    vlines:[{x:ct,color:C.trad,label:`傳統 ${ct.toFixed(1)}`},{x:cmax,color:C.ai,label:`AI ${cmax.toFixed(2)}`,row:1}],unit:'m³/h',xfmt:c=>'COC '+c.toFixed(2),xtickfmt:c=>c.toFixed(0)+'倍',tipfmt:v=>v.toFixed(2)});
+  window.__aiCOC=cmax;
+}
+['#iLhi','#iLlo','#iMec','#iMca','#iMalk','#iDT','#iDE','#iDC'].forEach(s=>$(s).addEventListener('input',()=>{renderDecision();renderVS();}));
+function renderLogic(){
+  const a=sims.ai.cur;$('#lOrp').textContent=a.orp.toFixed(0);$('#lFc').textContent=a.FC.toFixed(2);$('#lPh').textContent=a.pH.toFixed(2);
+  $('#lLo').textContent=CFG.orpLo;$('#lHi').textContent=CFG.orpHi;$('#orpBand').textContent=`${CFG.orpLo}–${CFG.orpHi} mV`;
+  $('#lPump').textContent=a.pump?`（運轉中・${CFG.pumpRate} mg/L·h）`:'（待機）';
+  const act={L1:true,L2:a.pump,L3:a.pump,L4:a.pump,L5:!a.pump};
+  Object.entries(act).forEach(([k,v])=>$('#'+k).classList.toggle('act',!!v));
+  $('#L3').classList.toggle('alarm',a.FC>=CFG.fcMax*0.95);
+  const n=576;const series=[{name:'傳統',color:C.trad,pts:sims.trad.hist.slice(-n).map(r=>[r.t,r.orp])},{name:'AI',color:C.ai,pts:sims.ai.hist.slice(-n).map(r=>[r.t,r.orp])}];
+  legend($('#orpCmpLeg'),series.map(s=>({n:s.name,c:s.color})));
+  orpCmp.set({series,band:[CFG.orpLo,CFG.orpHi],bandLabel:'ORP 控制區間',unit:'mV',xfmt:tfmt,xticks:timeTicks,xtickfmt:timeTickFmt,tipfmt:v=>fmt(v)});
+  const st=[stats(sims.trad),stats(sims.ai)];const low=s=>s.hist.filter(r=>r.orp<CFG.orpLo-40).length/s.hist.length*100;
+  const rows=[{t:'ORP 落在控制區間的時間比例',a:st[0].inb*100,b:st[1].inb*100,u:'%',max:100},{t:'殺菌力不足時間（ORP 低於下限 40 mV 以上）',a:low(sims.trad),b:low(sims.ai),u:'%',max:100},{t:'殺菌劑用量（有效氯，48 小時）',a:st[0].Cl,b:st[1].Cl,u:'kg',max:Math.max(st[0].Cl,st[1].Cl),d:2}];
+  $('#orpStats').innerHTML=rows.map(r=>`<div class="hb"><div class="t"><span>${r.t}</span></div>
+    <div class="rowb"><span style="color:#f4a27a">傳統</span><div class="b"><i style="width:${r.a/r.max*100}%;background:var(--trad)"></i></div><span class="val">${fmt(r.a,r.d??0)} ${r.u}</span></div>
+    <div class="rowb"><span style="color:#5eead4">AI</span><div class="b"><i style="width:${r.b/r.max*100}%;background:var(--ai)"></i></div><span class="val">${fmt(r.b,r.d??0)} ${r.u}</span></div></div>`).join('');
+}
+
+/* ================= ROI ================= */
+const ROI=[
+  {g:'冷卻水塔規模'},
+  {k:'q',lb:'循環水量',u:'m³/h',min:100,max:5000,st:50,v:1000,note:q=>`約 ${fmt(q/0.68,0)} 冷凍噸（以 0.68 m³/h·RT 估）`},
+  {k:'dt',lb:'進出水溫差 ΔT',u:'°C',min:2,max:10,st:0.5,v:5,d:1},
+  {k:'hrs',lb:'年運轉時數',u:'小時',min:1000,max:8760,st:100,v:7200},
+  {g:'濃縮倍率'},
+  {k:'c1',lb:'目前（傳統）濃縮倍率',u:'倍',min:1.5,max:6,st:0.1,v:3.0,d:1,cls:'trad'},
+  {k:'c2',lb:'AI 目標濃縮倍率',u:'倍',min:2,max:8,st:0.1,v:5.3,d:1,cls:'ai',note:()=>'<a href="#" id="useCoc" style="color:var(--accent)">帶入「智慧決策」頁計算的 AI 建議值</a>'},
+  {g:'費用參數（請依實際帳單調整）'},
+  {k:'wp',lb:'自來水價',u:'元/m³',min:5,max:40,st:0.5,v:12,d:1},
+  {k:'ww',lb:'排放／廢水處理費',u:'元/m³',min:0,max:40,st:0.5,v:10,d:1},
+  {k:'chem',lb:'目前年藥劑費用',u:'元',min:0,max:3000000,st:10000,v:600000},
+  {k:'chemr',lb:'預期減藥比例（假設）',u:'%',min:0,max:70,st:1,v:30,note:()=>`本頁模擬（近 48 小時）減藥約 ${fmt((1-stats(sims.ai).Cl/stats(sims.trad).Cl)*100,0)}%，此處預設採保守值`},
+  {k:'lab',lb:'人工巡檢投藥工時',u:'小時/週',min:0,max:40,st:1,v:6},
+  {k:'wage',lb:'人力成本',u:'元/小時',min:200,max:1500,st:10,v:450},
+  {k:'labr',lb:'人力節省比例（假設）',u:'%',min:0,max:90,st:5,v:60},
+  {g:'投資與減碳'},
+  {k:'capex',lb:'系統導入成本（假設）',u:'元',min:200000,max:8000000,st:50000,v:1500000},
+  {k:'cf',lb:'自來水碳排係數',u:'kgCO₂e/m³',min:0.05,max:0.5,st:0.005,v:0.15,d:3,note:()=>'示範值，請依自來水事業最新公告值調整'},
+];
+const roiDefaults={};
+(function buildRoi(){$('#roiInputs').innerHTML=ROI.map(r=>r.g?`<div class="grp"><h5>${r.g}</h5></div>`:`<div class="sl ${r.cls||''}"><div class="row"><span>${r.lb}</span><b id="rv-${r.k}"></b></div><input type="range" id="ri-${r.k}" min="${r.min}" max="${r.max}" step="${r.st}" value="${r.v}"><div class="note" id="rn-${r.k}"></div></div>`).join('');
+  ROI.filter(r=>r.k).forEach(r=>{roiDefaults[r.k]=r.v;$('#ri-'+r.k).addEventListener('input',renderRoi);});
+  $('#resetRoi').onclick=()=>{Object.entries(roiDefaults).forEach(([k,v])=>$('#ri-'+k).value=v);renderRoi();};
+  document.addEventListener('click',e=>{if(e.target.id==='useCoc'){e.preventDefault();$('#ri-c2').value=(window.__aiCOC||5.3).toFixed(1);renderRoi();}});})();
+const cfChart=new Chart($('#cfChart'));
+function renderRoi(){const v={};ROI.filter(r=>r.k).forEach(r=>{v[r.k]=+$('#ri-'+r.k).value;$('#rv-'+r.k).textContent=fmt(v[r.k],r.d||0)+' '+r.u;});
+  ROI.filter(r=>r.k&&r.note).forEach(r=>{$('#rn-'+r.k).innerHTML=r.note(v[r.k]);});
+  const E=v.q*v.dt*0.00146,Ey=E*v.hrs,M1=Ey*v.c1/(v.c1-1),M2=Ey*v.c2/(v.c2-1),B1=Ey/(v.c1-1),B2=Ey/(v.c2-1);
+  const sW=(M1-M2)*v.wp,sB=(B1-B2)*v.ww,sC=v.chem*v.chemr/100,sL=v.lab*52*v.wage*v.labr/100,tot=sW+sB+sC+sL,pay=tot>0?v.capex/tot:Infinity,co2=(M1-M2)*v.cf/1000;
+  $('#roiHero').innerHTML=`
+   <div class="h main"><div class="lb">年總效益</div><div class="v num" style="color:#5eead4">${fmt(tot/10000,1)}<small>萬元/年</small></div><div class="s">節水＋減排污＋減藥＋人力</div></div>
+   <div class="h"><div class="lb">投資回收期</div><div class="v num">${Number.isFinite(pay)?fmt(pay,1):'—'}<small>年</small></div><div class="s">導入成本 ${fmt(v.capex/10000,0)} 萬元</div></div>
+   <div class="h"><div class="lb">年節省補水量</div><div class="v num">${fmt(M1-M2,0)}<small>m³</small></div><div class="s">≈ ${fmt((M1-M2)/2500,1)} 座標準泳池（2,500 m³）・↓${fmt((1-M2/M1)*100,1)}%</div></div>
+   <div class="h"><div class="lb">年減少排污量</div><div class="v num">${fmt(B1-B2,0)}<small>m³</small></div><div class="s">↓${fmt((1-B2/B1)*100,1)}%・減碳約 ${fmt(co2,1)} tCO₂e/年</div></div>`;
+  const mx=Math.max(M1,M2);
+  $('#roiBars').innerHTML=[['年補水量',M1,M2],['年排污量',B1,B2],['年蒸發量（兩者相同）',Ey,Ey]].map(r=>`<div class="hb"><div class="t"><span>${r[0]}</span><span class="up">${r[1]!==r[2]?'↓ '+fmt(r[1]-r[2],0)+' m³':''}</span></div>
+    <div class="rowb"><span style="color:#f4a27a">傳統</span><div class="b"><i style="width:${r[1]/mx*100}%;background:var(--trad)"></i></div><span class="val">${fmt(r[1],0)} m³</span></div>
+    <div class="rowb"><span style="color:#5eead4">AI</span><div class="b"><i style="width:${r[2]/mx*100}%;background:var(--ai)"></i></div><span class="val">${fmt(r[2],0)} m³</span></div></div>`).join('')+
+    `<div class="formula">E = 循環水量 × ΔT × 0.00146 = ${E.toFixed(2)} m³/h　M = E·COC/(COC−1)　B = E/(COC−1)</div>`;
+  const parts=[['節水（水費）',sW,'#338ced'],['減排污（處理費）',sB,'#d28e05'],['減藥',sC,'#00a888'],['人力節省',sL,'#9887ef']];const pos=parts.reduce((a,p)=>a+Math.max(0,p[1]),0)||1;
+  $('#roiStack').innerHTML=parts.map(p=>`<i style="width:${Math.max(0,p[1])/pos*100}%;background:${p[2]}" title="${p[0]}：${fmt(p[1])} 元"></i>`).join('');
+  $('#roiStackLeg').innerHTML=parts.map(p=>`<span><i style="background:${p[2]}"></i>${p[0]}<b>${fmt(p[1]/10000,1)} 萬</b></span>`).join('');
+  $('#roiTotal').textContent=`合計 ${fmt(tot)} 元/年`;
+  const pts=[];for(let m=0;m<=120;m++)pts.push([m/12,-v.capex+tot*m/12]);
+  legend($('#cfLeg'),[{n:'累計淨效益',c:C.ai}]);
+  cfChart.set({series:[{name:'累計淨效益',color:C.ai,pts}],hlines:[{y:0,label:'損益兩平',color:C.ink3}],markers:Number.isFinite(pay)&&pay<=10?[{x:pay,y:0,color:C.warn,label:`第 ${fmt(pay,1)} 年回本`}]:[],
+    xmin:0,xmax:10,xfmt:x=>`第 ${x.toFixed(1)} 年`,xtickfmt:x=>`${x}年`,yfmt:y=>fmt(y/10000,0)+'萬',tipfmt:y=>fmt(y/10000,1)+' 萬元',directLabels:false,rpad:20,lpad:60,fillUnder:'rgba(0,168,136,.08)'});
+}
+
+/* ================= Roadmap ================= */
+const NODES=[
+  {id:'A1',x:110,y:30,t:'場域採樣與|水質分析',lane:'d',st:[1],tip:'兩個月場域調查，每兩天採樣，累積 ≥20 組補充水與循環水的鈣、鎂、總鹼度、TDS 分析數據。'},
+  {id:'A2',x:110,y:100,t:'建立|水質預測模型',lane:'d',st:[2],tip:'以場域數據建立循環水導電度與鈣硬度、鎂硬度、鹼度、TDS 的關聯模型。'},
+  {id:'A3',x:110,y:170,t:'由 EC 推估|鈣硬度、鹼度及 TDS',lane:'d',st:[2],tip:'虛擬感測：以即時 EC 取代頻繁人工化驗。'},
+  {id:'A4',x:110,y:255,t:'空氣進出口|溫濕度及補排水量',lane:'e',st:[1],tip:'量測進出口乾濕球溫度、相對濕度與空氣流量。'},
+  {id:'A5',x:110,y:322,t:'建立|蒸發預測模型',lane:'e',st:[2],tip:'以進出口空氣含濕量差推估蒸發水量，建立熱質傳與水量平衡模型。'},
+  {id:'B1',x:350,y:100,t:'設定 LSI|容許操作區間',lane:'l',st:[3],tip:'依場域水質特性及設備需求設定 LSI 上下限。'},
+  {id:'B2',x:350,y:170,t:'即時監測|pH、EC、溫差',lane:'l',st:[1],tip:'線上感測器即時回傳。'},
+  {id:'B3',x:350,y:240,t:'即時計算|pHs 與 LSI',lane:'l',st:[2],tip:'結合 pH 感測與 EC 推估之 pHs，連續推估 LSI 與結垢風險。'},
+  {id:'B4',x:350,y:310,t:'動態 EC 與|COC 設定值',lane:'l',st:[3,4],tip:'將 pHs 容許區間轉換為 EC 動態控制範圍，並推算適宜濃縮倍率。'},
+  {id:'B5',x:350,y:380,t:'最適補、排水量',lane:'l',st:[3],tip:'整合蒸發、飛散水量與鹽類質量平衡，計算合理排污與補水量。'},
+  {id:'B6',x:350,y:450,t:'智慧補排控制',lane:'l',st:[3],tip:'控制自動排污閥與補水裝置，取代固定導電度設定值。'},
+  {id:'B7',x:350,y:520,t:'結垢風險控制',lane:'l',st:[4],tip:'在結垢、腐蝕風險可接受下最大化濃縮倍率。'},
+  {id:'C1',x:580,y:170,t:'即時監測|pH、ORP',lane:'o',st:[1],tip:'同時監測自由餘氯，判定循環水氧化型殺菌能力。'},
+  {id:'C2',x:580,y:240,t:'建立|ORP 預測模型',lane:'o',st:[2],tip:'分析 ORP、pH、餘氯與藻類滋生之關聯，預測殺菌劑消耗與生物污染風險。'},
+  {id:'C3',x:580,y:450,t:'智慧殺菌劑投加',lane:'o',st:[3],tip:'ORP 降至下限才自動加藥，回到區間即停止；餘氯上限與加藥量限制防止過量。'},
+  {id:'C4',x:580,y:520,t:'生物污染控制',lane:'o',st:[4],tip:'少量分次取代人工批次氯錠，降低藻類與生物膜滋生風險。'},
+  {id:'D',x:350,y:598,w:470,t:'冷卻水塔節水節藥功效',lane:'f',st:[4],tip:'最小化補水、排污與殺菌劑用量，同時維持熱交換效能與運轉穩定。'},
+];
+const LANE={d:['#2a2614','#8a7a3c'],e:['#141f33','#3a5f9a'],l:['#2a1a12','#9a5a3a'],o:['#11261b','#2f7a52'],f:['#1c2230','#7a8aa6']};
+const EDGES=[['A1','A2'],['A2','A3'],['B1','B2'],['B2','B3'],['B3','B4'],['B4','B5'],['B5','B6'],['B6','B7'],['A4','A5'],['C1','C2'],['C2','C3'],['C3','C4'],
+  ['A3','B3','M110 194 V 207 H 350 V 214'],['A5','B5','M110 346 V 350 H 350 V 354'],['B7','D','M350 544 V 572'],['C4','D','M580 544 V 572']];
+(function buildFlow(){const nw=196,nh=46,byId=Object.fromEntries(NODES.map(n=>[n.id,n]));let s='<defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#7aa7d9"/></marker></defs>';
+  EDGES.forEach(e=>{const a=byId[e[0]],b=byId[e[1]];const d=e[2]||`M${a.x} ${a.y+nh/2} V ${b.y-nh/2-2}`;s+=`<path d="${d}" stroke="#4a6690" stroke-width="1.5" fill="none" marker-end="url(#fa)"/>`;});
+  NODES.forEach(n=>{const w=n.w||nw,[bg,bd]=LANE[n.lane],lines=n.t.split('|');
+    s+=`<g class="node" data-id="${n.id}" data-tip="<b>${n.t.replace('|','')}</b><br>${n.tip}"><rect x="${n.x-w/2}" y="${n.y-nh/2}" width="${w}" height="${nh}" rx="7" fill="${bg}" stroke="${bd}" stroke-width="1.3"/>`+
+      lines.map((l,i)=>`<text x="${n.x}" y="${n.y+(i-(lines.length-1)/2)*16+4.5}" text-anchor="middle" fill="#e6eef8" font-size="13" font-weight="${n.id==='D'?700:500}">${l}</text>`).join('')+'</g>';});
+  $('#flow').innerHTML=s;
+  const ST=[{n:1,t:'智慧監測',e:'Monitoring',li:['場域建置線上感測與數據擷取系統','補充水／循環水 EC、pH、水溫、ORP、餘氯、補排水量','空氣進出口乾濕球溫度、相對濕度與空氣流量','兩個月場域水質調查，建立 AI 訓練數據基礎']},
+    {n:2,t:'智慧預測',e:'Prediction',li:['EC ↔ 鈣硬度、鎂硬度、鹼度、TDS 關聯模型','即時 pHs、LSI 與未來結垢風險推估','以空氣含濕量差預測蒸發水量','ORP ↔ 殺菌劑消耗、生物污染風險預測模型']},
+    {n:3,t:'智慧決策',e:'Decision-making',li:['依 LSI 容許範圍決定適宜濃縮倍率','依水量與鹽類質量平衡決定排污與補水量','依 ORP 與餘氯判定殺菌劑投加時機與劑量','自動控制排污閥、補水裝置與加藥泵']},
+    {n:4,t:'智慧優化',e:'Optimization',li:['長期運轉數據回饋，持續修正模型與控制參數','納入季節、溫濕度、補充水質、冷卻負荷變化','風險可接受下最大化濃縮倍率','最小化補水、排污與殺菌劑，維持熱交換效能']}];
+  $('#stagecards').innerHTML=ST.map(x=>`<div class="sc" data-s="${x.n}"><h4><span class="no">0${x.n}</span>${x.t}<span class="hint" style="font-family:var(--mono)">${x.e}</span></h4><ul>${x.li.map(l=>`<li>${l}</li>`).join('')}</ul></div>`).join('');
+  let cur=0;$$('.sc').forEach(c=>c.onclick=()=>{const s=+c.dataset.s;cur=cur===s?0:s;$$('.sc').forEach(x=>x.classList.toggle('on',+x.dataset.s===cur));
+    $$('#flow .node').forEach(g=>{const n=byId[g.dataset.id];g.classList.toggle('dim',cur&&!n.st.includes(cur));g.classList.toggle('hl',cur&&n.st.includes(cur));});});})();
+
+/* ================= Loop ================= */
+function renderAll(force){
+  $('#clk').textContent=tfmt(sims.ai.t);
+  if(S.page==='ov')renderOverview();
+  if(S.page==='mon')renderMonitor();
+  if(S.page==='pred'){renderFit();renderVS();renderEvap();renderOrpCurve();}
+  if(S.page==='dec'){renderDecision();renderLogic();}
+  if(S.page==='roi')renderRoi();
+}
+let last=performance.now(),acc=0,uiT=0;
+function loop(now){const dtR=Math.min(0.25,(now-last)/1000);last=now;
+  if(!S.paused){acc+=dtR*S.speed;const dt=1/60;let n=0;while(acc>=dt&&n<800){sims.trad.step(dt);sims.ai.step(dt);acc-=dt;n++;}}
+  uiT+=dtR;if(uiT>0.25){uiT=0;$('#clk').textContent=tfmt(sims.ai.t);
+    if(S.page==='ov')renderOverview();else if(S.page==='mon')renderMonitor();else if(S.page==='dec')renderLogic();}
+  requestAnimationFrame(loop);}
+renderDecision();renderAll(true);renderRoi();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
